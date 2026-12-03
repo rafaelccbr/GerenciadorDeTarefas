@@ -1,7 +1,7 @@
 import { Tecla } from './Tecla.jsx';
 import { useState, useEffect } from 'react';
 import { Eye, EyeOff, ListChecks, Timer, Columns3, ArrowRight } from 'lucide-react';
-import { loginApi, salvarSessao, configuracaoLoginApi, loginGoogleApi } from '../services/api.js';
+import { loginApi, configuracaoLoginApi, loginGoogleApi } from '../services/api.js';
 import { Marca } from './Marca.jsx';
 
 export function Login({ aoIrParaCadastro, aoLogarComSucesso, aoEsqueceuSenha }) {
@@ -28,7 +28,6 @@ export function Login({ aoIrParaCadastro, aoLogarComSucesso, aoEsqueceuSenha }) 
     setCarregando(true);
     try {
       const resposta = await loginApi(email.trim(), senha);
-      salvarSessao(resposta.token, resposta.usuario);
       aoLogarComSucesso(resposta.usuario);
     } catch (err) {
       setErro(err.message || 'Não foi possível entrar. Tente novamente.');
@@ -38,22 +37,21 @@ export function Login({ aoIrParaCadastro, aoLogarComSucesso, aoEsqueceuSenha }) 
   };
 
   return (
-    <div className="auth-shell">
+    <div className="auth-shell auth-transition">
       <header><Marca /></header>
       <div className="auth-layout">
         <section className="auth-story" aria-labelledby="rotina-title">
-          <h2 id="rotina-title">Menos na cabeça.<br />Mais no seu dia.</h2>
-          <p>Suas tarefas, seus prazos e um tempo para focar. Organize a rotina no seu ritmo.</p>
+          <h2 id="rotina-title">Organize o dia. Encontre tempo para focar.</h2>
+          <p>Registre o que precisa ser feito e acompanhe cada tarefa até a conclusão.</p>
           <div className="routine-strip">
-            <h3>Da ideia ao feito.</h3>
             <div className="routine-step"><ListChecks size={16} /><span>Organize o próximo passo</span><span>Tarefas</span></div>
             <div className="routine-step"><Columns3 size={16} /><span>Veja o trabalho avançar</span><span>Kanban</span></div>
             <div className="routine-step"><Timer size={16} /><span>Uma coisa de cada vez</span><span>Pomodoro</span></div>
           </div>
         </section>
         <section className="auth-form" aria-labelledby="login-title">
-          <h1 id="login-title">Entre no seu espaço</h1>
-          <p>Retome de onde parou.</p>
+          <h1 id="login-title">Entrar</h1>
+          <p>Acesse sua agenda pessoal.</p>
           {erro && <div className="form-error" role="alert">{erro}</div>}
           {configuracao?.google && <>
             <button type="button" className={"ui-button " + ("google-button")} onClick={entrarComGoogle} disabled={carregando}>
@@ -74,14 +72,15 @@ export function Login({ aoIrParaCadastro, aoLogarComSucesso, aoEsqueceuSenha }) 
                 <button className={"ui-button " + ("password-toggle")} type="button" onClick={() => setMostrarSenha(!mostrarSenha)} aria-label={mostrarSenha ? 'Ocultar senha' : 'Mostrar senha'} aria-pressed={mostrarSenha}>{mostrarSenha ? <EyeOff size={18} /> : <Eye size={18} />}</button>
               </div>
             </div>
-            {configuracao?.recuperacaoEmail && <button type="button" className={"ui-button " + ("forgot-password")} onClick={aoEsqueceuSenha}>Esqueceu a senha?</button>}
+            {configuracao?.recuperacaoEmail && <button type="button" className="ui-button text-button forgot-password" onClick={aoEsqueceuSenha}>Esqueceu a senha?</button>}
             {configuracao?.google && !configuracao.recuperacaoEmail && <p className="text-[13px] text-(--muted)">Esqueceu sua senha? Você pode continuar com o Google.</p>}
             <button type="submit" className={"ui-button ui-primary " + ("primary-button")} disabled={carregando}>{carregando ? 'Entrando…' : 'Entrar'}{!carregando && <ArrowRight size={16} />} <Tecla>Enter</Tecla></button>
           </form>
-          {configuracao?.cadastroEmail ? <div className="auth-register">Primeira vez aqui? <button type="button" className={"ui-button " + ("text-button")} onClick={aoIrParaCadastro}>Criar conta</button></div> : configuracao?.google ? <p className="auth-register">No primeiro acesso com Google, sua conta é criada. Depois, você pode configurar uma senha em Minha conta.</p> : null}
+          {configuracao?.cadastroEmail ? <div className="auth-register">Primeira vez aqui? <button type="button"
+            className="ui-button text-button" onClick={() => aoIrParaCadastro(configuracao.verificacaoEmail !== false)}>Criar conta</button></div>
+            : configuracao?.google ? <p className="auth-register">No primeiro acesso com Google, sua conta é criada. Depois, você pode configurar uma senha em Minha conta.</p> : null}
         </section>
       </div>
-      <footer className="auth-footer"><span>Organizador de Tarefas Pro</span><span>Planeje. Faça. Respire.</span></footer>
     </div>
   );
 }

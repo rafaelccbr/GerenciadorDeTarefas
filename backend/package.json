@@ -9,7 +9,7 @@
     "deploy:check": "wrangler deploy --cwd .. --dry-run",
     "db:local": "wrangler d1 migrations apply organizador-tarefas --cwd .. --local",
     "db:remote": "wrangler d1 migrations apply organizador-tarefas --cwd .. --remote",
-    "test": "node --test src/tests/*.test.js",
+    "test": "node --test --test-concurrency=1 src/tests/*.test.js",
     "backup:supabase": "node scripts/export-supabase.mjs",
     "cf": "node scripts/cloudflare.mjs"
   },

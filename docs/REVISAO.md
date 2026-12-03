@@ -1,5 +1,49 @@
 # Revisão da interface e migração
 
+## Revisão com o tema Roxo perfeito
+
+A agenda usa o tema [Roxo perfeito, do TweakCN](https://tweakcn.com/r/themes/cmx84b22o000004l96y9t8cx5) e a fonte Plus Jakarta Sans hospedada junto da aplicação. O fundo claro mantém as tarefas em primeiro plano. O noturno usa superfícies quase pretas e reserva o roxo para foco, seleções e ações principais. Os botões destrutivos usam um par próprio de cores com maior contraste.
+
+A lista e o quadro usam os mesmos dados derivados para filtros, ordenação, busca e contadores. O cartão e a linha compartilham o conteúdo da tarefa, as ações e o checklist. Criação rápida, estatísticas, Pomodoro, conta e relatórios têm módulos separados. Os relatórios, diálogos maiores e a celebração são carregados quando usados.
+
+### Dados e concorrência
+
+- O prazo reconhecido aparece no campo editável da criação rápida antes de salvar. O interpretador aceita acentos, expressões relativas, dias da semana completos e datas explícitas.
+- A API faz controle de versão por tarefa. O Worker devolve a tarefa mais recente em caso de conflito e a interface reconcilia a lista. O checklist reflete a gravação confirmada.
+- A gravação da conclusão recorrente e da próxima ocorrência usa uma transação D1. Um teste provoca falha na atualização e confirma que a ocorrência criada na mesma operação é revertida. As recorrências mensais guardam o dia de referência.
+- O backup usa a identidade original da tarefa. Duas tarefas com o mesmo conteúdo mantêm suas identidades distintas. Tarefas importadas e reexportadas continuam reconhecíveis pelo backup.
+- As migrações 0003 e 0004 são aditivas. Marcamos as recorrências antigas já concluídas como processadas, pois a versão anterior podia ter criado a próxima ocorrência no cliente. A migração mantém os títulos, datas, usuários e backups existentes.
+
+### Evidência local
+
+O Playwright no Edge cobriu criação e edição, teclado, busca, filtros, arraste, checklist, conclusão recorrente, conflitos de duas abas, falhas de conexão, Pomodoro, estatísticas, downloads, reimportação, perfil, senha e exclusão de conta. A matriz de lista e quadro incluiu os dois modos nos tamanhos de 320, 390, 768, 1024 e 1440 px. A auditoria axe não apontou violações nos estados inspecionados. As capturas anteriores estão em `.taste-skill/revisao-atual/` e as novas em `.taste-skill/revisao-implementada/`.
+
+O HTTP 429 dos testes combinados vinha da regra do Better Auth de três tentativas de autenticação em dez segundos por identidade de rede e rota. Cada fixture usa um endereço reservado de teste. Um caso separado confirma que a quarta tentativa ainda retorna 429. Os arquivos de teste rodam em série por compartilharem o SQLite local com a CLI do Wrangler. O teste de concorrência envia duas requisições simultâneas dentro do mesmo cenário. As regras de produção permanecem ativas.
+
+| Métrica no Edge com 1.000 tarefas | Antes | Depois |
+| --- | ---: | ---: |
+| Da abertura à lista renderizada | 2.339 ms | 1.580 ms |
+| Da digitação ao resultado de busca | 10.938 ms | 1.192 ms |
+| Da troca de visualização ao quadro com todos os cartões | 2.314 ms | 1.567 ms |
+
+As medidas são medianas de cinco execuções, com a mesma resposta interceptada no navegador. Os tempos incluem a automação e a renderização. No D1 local, a mediana da requisição com leitura e desserialização de 1.000 tarefas foi 27 ms, com resposta de 344.563 bytes. A importação em dois lotes de 500 registrou 93 ms e 104 ms. Esses números descrevem o ambiente local.
+
+Login Google, entrega de e-mail e notificações do sistema dependem de provedores ou permissões fora da validação local. A recuperação e a redefinição por e-mail foram verificadas como telas.
+
+### Publicação
+
+Publicada na Cloudflare em 3 de dezembro de 2026, na versão `0bbe8cd2-70a9-4715-b721-d42086a10d9d`. As migrações 0003 e 0004 foram aplicadas ao D1 de produção após registrar um ponto de recuperação. A página e os arquivos estáticos responderam 200, a API confirmou o login Google habilitado e a listagem de tarefas sem sessão respondeu 401. [Aplicação em produção](https://organizador-de-tarefas.rafaelmikilin.workers.dev)
+
+### Arquivos da revisão
+
+- Worker e migrações em `backend/src/worker.js` e `backend/migrations/0003_task_revisions.sql`, `0004_task_creation_keys.sql`. Testes em `backend/src/tests/`, com execução configurada em `backend/package.json`. Serialização compartilhada e recorrência em `shared/`.
+- Agenda e visualizações em `ListaTarefas.jsx`, `VisualizacoesTarefas.jsx`, `CriacaoRapida.jsx`, `ConfirmarExclusao.jsx`, `ModalTarefa.jsx`, `ModalEstatisticas.jsx` e `WidgetPomodoro.jsx`, dentro de `frontend/src/components/`.
+- Autenticação e conta em `App.jsx`, `Login.jsx`, `Cadastro.jsx`, `CampoSenha.jsx`, `ModalGerenciarConta.jsx`, `ModalRecuperarSenha.jsx`, `ModalRedefinirSenha.jsx`, `ModalTermos.jsx`, `ModalSucesso.jsx` e `SeletorTema.jsx`.
+- Estado, alertas e atalhos em `frontend/src/hooks/`. Integração da API e relatórios em `frontend/src/services/`. Datas, agenda, parser e validação de senha em `frontend/src/utils/`.
+- Tokens e composição em `frontend/src/styles/`, com o carregamento em `frontend/src/index.css`, `frontend/index.html` e `frontend/src/context/ThemeContext.jsx`. Fonte e licença em `frontend/public/fonts/`. Vite e Wrangler acompanham os módulos compartilhados.
+
+## Histórico anterior
+
 ## Direção visual
 
 Taste Skill: **Editorial greeting**, seed **1523839329**, sem novos sorteios. Instrument Sans em pesos 400, 500 e 600; painel central de até 1280 px e login de até 1100 px; superfícies opacas; paleta violeta original restaurada por solicitação do usuário; temas Violeta e Noturno.

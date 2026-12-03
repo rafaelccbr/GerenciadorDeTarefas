@@ -2,13 +2,13 @@
 
 [Acessar a aplicação](https://organizador-de-tarefas.rafaelmikilin.workers.dev)
 
-Organizador pessoal de estudos, trabalho e rotina, com tarefas, Kanban e Pomodoro. React 19 + Vite + Tailwind CSS 4 no frontend; Cloudflare Workers + D1 + Better Auth na API.
+Organizador pessoal de estudos, trabalho e rotina, com tarefas, Kanban e Pomodoro. O frontend usa React 19, Vite e Tailwind CSS 4. A API usa Cloudflare Workers, D1 e Better Auth.
 
-A interface usa a direção **Editorial greeting** da Taste Skill: tipografia Instrument Sans, superfícies opacas e a paleta original adaptada em dois temas: Violeta e Noturno, com destaque lilás nas ações e no progresso. A aplicação mantém os recursos existentes de prioridades, tags, subtarefas, recorrência, notas, busca, exportação Excel/PDF e alertas.
+A interface usa o tema [Roxo perfeito, do TweakCN](https://tweakcn.com/r/themes/cmx84b22o000004l96y9t8cx5), com Plus Jakarta Sans servida localmente. Os modos Claro e Noturno compartilham os mesmos componentes e respeitam a preferência de movimento reduzido. A agenda destaca o próximo prazo e oferece a mesma busca, filtros e ordenação na lista e no Kanban.
 
-Os botões usam pares de cores de fundo e texto próprios de cada tema. Os atalhos aparecem junto às ações: **N** para nova tarefa, **/** para buscar, **Enter** para adicionar, **Ctrl/⌘ + Enter** para salvar no formulário de tarefa e **Esc** para fechar o diálogo ou limpar a busca. Os atalhos de criar e buscar respeitam campos em edição; a navegação por Tab permanece dentro do diálogo aberto.
+Use **N** para abrir o formulário completo, **/** para buscar, **Enter** para adicionar pela criação rápida, **Ctrl/⌘ + Enter** para salvar no formulário e **Esc** para fechar o diálogo ou limpar a busca. Os atalhos de criação e busca ficam suspensos durante a edição de um campo.
 
-O painel usa margens e espaçamentos fluidos, cartões com colunas ajustadas ao espaço disponível e Kanban adaptado à largura do painel. Em tablets, a busca ocupa uma linha própria; em celulares estreitos, ações e campos se reorganizam mantendo os atalhos visíveis. Títulos e categorias longos quebram linha sem alargar a página.
+A criação rápida mostra o prazo que interpretou antes de salvar. O campo de prazo permite corrigir a data mantendo o restante do texto digitado. No celular, a lista agrupa prazo, status e ações em linhas compactas, e o Kanban empilha as colunas.
 
 ## Arquitetura
 
@@ -24,6 +24,8 @@ flowchart LR
 ```
 
 Frontend e API compartilham a origem. Não há dependência de Render, Vercel ou Supabase no runtime novo. O script de backup usa o Supabase antigo apenas para exportação de leitura.
+
+A API devolve a versão de cada tarefa. A interface envia essa versão ao editar, concluir ou excluir, e o servidor responde com `409` e a versão atual quando detecta conflito. A conclusão recorrente e a criação da próxima ocorrência são gravadas na mesma transação D1. A recorrência mensal mantém o dia de referência e usa o último dia disponível em meses mais curtos. As migrações 0003 e 0004 acrescentam os campos de controle sem recodificar as tarefas existentes.
 
 A entrada principal é pelo Google. Depois do primeiro acesso, **Minha conta → Senha** permite criar uma senha própria para a mesma conta, sem duplicar tarefas. Alterar uma senha já criada exige a senha atual. Uma sessão recente e autenticada é necessária para criar a primeira senha.
 
@@ -78,13 +80,13 @@ npm --prefix backend run backup:supabase
 
 O script consulta somente as tarefas da conta selecionada, com paginação. Salva um JSON em `backups/`, ignorado pelo Git. Se houver mais de uma conta e não houver e-mail ou ID, ele interrompe a exportação.
 
-Na aplicação nova, entre na sua conta e abra **Exportar → Importar backup JSON**. O importador preserva título bruto, notas, subtarefas, recorrência, datas, status e data de criação. A propriedade das tarefas passa para a sessão atual, sem confiar em um `user_id` recebido do navegador. Reenviar o mesmo backup não duplica tarefas. O arquivo pode ter até 2 MB, processado em lotes de até 500 tarefas. Se houver interrupção, reenvie o backup; os lotes já concluídos são reconhecidos.
+Na aplicação nova, entre na sua conta e abra **Opções da agenda → Importar backup JSON**. O importador preserva título bruto, notas, subtarefas, recorrência, datas, status e data de criação. A propriedade das tarefas passa para a sessão atual. A origem gravada no backup identifica a mesma tarefa mesmo após uma reexportação. A importação do próprio backup ignora tarefas que já estão na conta e permite tarefas distintas com conteúdo idêntico. O arquivo pode ter até 2 MB, processado em lotes de até 500 tarefas. Após uma interrupção, reenvie o arquivo para continuar.
 
 **Salvar backup JSON** exporta todas as tarefas da conta, inclusive as ocultas por um filtro. Excel e PDF continuam exportando a visualização filtrada. Guarde o JSON para restauração; as planilhas são relatórios.
 
 ## Publicar no Cloudflare
 
-A configuração está em `wrangler.jsonc`. O banco `organizador-tarefas` já foi criado na conta configurada e as duas migrações já foram aplicadas. O ID real está vinculado ao binding `DB`. O aplicativo está publicado em https://organizador-de-tarefas.rafaelmikilin.workers.dev. Os passos de criação abaixo servem para instalar em outra conta; não recrie o banco existente.
+A configuração está em `wrangler.jsonc`. O banco `organizador-tarefas` está vinculado ao binding `DB`. As migrações 0003 e 0004 foram aplicadas no D1 de produção. A lista abaixo também serve para instalar em outra conta, usando a etapa de criação apenas em instalações novas.
 
 1. Autentique e crie o banco no plano Free:
 
@@ -136,14 +138,14 @@ npm run check
 npm --prefix backend run deploy:check
 ```
 
-Os testes unitários validam datas, status e campos de tarefa. Para rodar também a integração com cadastro, cookies, CRUD, isolamento de duas contas, importação repetida e exclusão em cascata, inicie o Worker local e rode:
+Os testes unitários cobrem datas, status, interpretação em português e recorrência mensal. Com o Worker local em execução e as migrações aplicadas, os testes integrados cobrem autenticação, CRUD, isolamento entre contas, conflitos de versão, rollback de conclusão recorrente, restauração de backups e exclusão em cascata.
 
 ```powershell
 $env:TEST_BASE_URL='http://localhost:8787'
 npm --prefix backend test
 ```
 
-O teste de integração recusa URLs remotas, cria contas temporárias locais e as exclui ao terminar. A inspeção visual da Taste Skill gera seus relatórios e imagens em `.taste-skill/`, ignorado pelo Git.
+Os testes de integração recusam URLs remotas, usam contas temporárias e isolam as identidades de rede das fixtures para evitar que cenários independentes consumam a mesma cota. Há um teste que confirma a resposta 429 ao exceder a cota. As evidências visuais locais ficam em `.taste-skill/`, ignorado pelo Git.
 
 ## Licença
 

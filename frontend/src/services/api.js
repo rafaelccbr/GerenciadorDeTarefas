@@ -3,23 +3,28 @@ const API_URL = (import.meta.env.VITE_API_URL || '/api').replace(/\/$/, '');
 const usuarioLocal = (user) => ({ id: user.id, nome: user.name, email: user.email });
 
 async function request(endpoint, options = {}) {
-  const response = await fetch(`${API_URL}${endpoint}`, {
-    ...options, credentials: 'include',
-    headers: { 'Content-Type': 'application/json', ...options.headers },
-  });
-  const data = await response.json().catch(() => ({}));
+  let response;
+  try {
+    response = await fetch(`${API_URL}${endpoint}`, {
+      ...options, credentials: 'include',
+      headers: { 'Content-Type': 'application/json', ...options.headers },
+    });
+  } catch (cause) {
+    throw new Error('Falha de conexão. Confira a rede e tente novamente.', { cause });
+  }
+  const data = await response.json().catch(() => undefined);
   if (!response.ok) {
     if (response.status === 401 && !endpoint.startsWith('/auth/')) window.dispatchEvent(new Event('sessao-expirada'));
-    const error = new Error(data.detalhes || data.erro || data.message || 'Não foi possível concluir a operação.');
+    const error = new Error(response.status === 429 ? 'Muitas tentativas. Aguarde um pouco e tente novamente.'
+      : data?.detalhes || data?.erro || data?.message || 'Não foi possível concluir a operação.');
     error.status = response.status;
+    error.tarefa = data?.tarefa;
     throw error;
   }
+  if (data === undefined) throw new Error('O servidor respondeu em um formato inesperado. Tente novamente.');
   return data;
 }
 
-export async function acordarServidorApi() {
-  // Workers não precisa do ping de cold start que era usado com o Render.
-}
 export async function sessaoAtualApi() {
   const session = await request('/auth/get-session');
   return session?.user ? usuarioLocal(session.user) : null;
@@ -64,8 +69,8 @@ export async function logoutApi() {
 export const listarTarefasApi = () => request('/tarefas');
 export const criarTarefaApi = tarefa => request('/tarefas', { method: 'POST', body: JSON.stringify(tarefa) });
 export const atualizarTarefaApi = (id, dados) => request(`/tarefas/${id}`, { method: 'PUT', body: JSON.stringify(dados) });
-export const atualizarStatusApi = (id, status) => request(`/tarefas/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status }) });
-export const excluirTarefaApi = id => request(`/tarefas/${id}`, { method: 'DELETE' });
+export const atualizarStatusApi = (id, status, version) => request(`/tarefas/${id}/status`, { method: 'PATCH', body: JSON.stringify({ status, version }) });
+export const excluirTarefaApi = (id, version) => request(`/tarefas/${id}${version === undefined ? '' : '?version=' + version}`, { method: 'DELETE' });
 export const importarTarefasApi = tarefas => request('/tarefas/importar', { method: 'POST', body: JSON.stringify({ tarefas }) });
 
 // Só há um cache do perfil. A credencial fica no cookie HttpOnly do Better Auth.

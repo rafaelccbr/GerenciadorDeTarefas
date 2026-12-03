@@ -1,3 +1,7 @@
+import { dataLocalIso } from './datas.js';
+import { interpretarPrazo } from './prazoRapido.js';
+export { parseTarefaNome, montarTarefaNome } from '../../../shared/tarefaNome.js';
+
 /**
  * ============================================================================
  * UTILITÁRIO DE PARSER DE TAREFAS (TODOIST INLINE TAGS, HORÁRIOS, PRIORIDADES,
@@ -61,164 +65,14 @@ export const RECORRENCIA_OPCOES = [
 ];
 
 /**
- * Extrai o título limpo, prioridade, horário, tags, subtarefas e recorrência a partir do nome salvo.
- */
-export function parseTarefaNome(nomeCompleto = '') {
-  if (!nomeCompleto) {
-    return {
-      tituloLimpo: '',
-      prioridade: 'p4',
-      hora: '',
-      tags: [],
-      subtarefas: [],
-      recorrencia: 'never',
-      notas: '',
-    };
-  }
-
-  let texto = nomeCompleto;
-  let subtarefas = [];
-  let recorrencia = 'never';
-  let prioridade = 'p4';
-  let hora = '';
-  let notas = '';
-
-  // 0. Extrai Notas / Links embutidos: <<NOTA:encoded>>
-  const matchNota = texto.match(/<<NOTA:(.*?)>>/);
-  if (matchNota) {
-    try {
-      notas = decodeURIComponent(matchNota[1]);
-    } catch {
-      notas = matchNota[1];
-    }
-    texto = texto.replace(/<<NOTA:(.*?)>>/g, ' ').trim();
-  }
-
-  // 1. Extrai subtarefas / checklist embutido: ||[{"t":"...","d":true}]
-  const idxSub = texto.indexOf('||');
-  if (idxSub !== -1) {
-    const jsonStr = texto.substring(idxSub + 2).trim();
-    texto = texto.substring(0, idxSub).trim();
-    try {
-      const arr = JSON.parse(jsonStr);
-      if (Array.isArray(arr)) {
-        subtarefas = arr.map((item) => ({
-          texto: typeof item.t === 'string' ? item.t : '',
-          feito: Boolean(item.d),
-        })).filter(s => s.texto.trim().length > 0);
-      }
-    } catch {
-      // Ignora erro de JSON malformado
-    }
-  }
-
-  // 2. Extrai regra de recorrência: ~~(daily|weekly|monthly)~~
-  const matchRec = texto.match(/~~([a-zA-Z0-9_-]+)~~/);
-  if (matchRec) {
-    recorrencia = matchRec[1];
-    texto = texto.replace(/~~([a-zA-Z0-9_-]+)~~/g, ' ');
-  }
-
-  // 3. Procura padrão de prioridade (!p1, p1, P1, !1, etc.)
-  const matchP = texto.match(/(?:^|\s)(?:!|p|P)([1-4])(?:\s|$)/);
-  if (matchP) {
-    prioridade = 'p' + matchP[1];
-    texto = texto.replace(/(?:^|\s)(?:!|p|P)[1-4](?:\s|$)/g, ' ');
-  }
-
-  // 4. Procura horário com @ (@14:30 ou @9:00)
-  const matchHora = texto.match(/(?:^|\s)@((?:[01]?\d|2[0-3]):[0-5]\d)(?:\s|$)/);
-  if (matchHora) {
-    let h = matchHora[1];
-    if (h.length === 4) h = '0' + h; // ex: 9:30 -> 09:30
-    hora = h;
-    texto = texto.replace(/(?:^|\s)@(?:[01]?\d|2[0-3]):[0-5]\d(?:\s|$)/g, ' ');
-  }
-
-  // 5. Procura tags com formato #Tag ou #nome-da-tag
-  const tags = [];
-  const tagMatches = texto.match(/#([\wÀ-ÿ-]+)/g);
-  if (tagMatches) {
-    tagMatches.forEach((tag) => {
-      const tagLimpa = tag.replace('#', '').trim();
-      if (tagLimpa && !tags.includes(tagLimpa)) {
-        tags.push(tagLimpa);
-      }
-    });
-    texto = texto.replace(/#([\wÀ-ÿ-]+)/g, ' ');
-  }
-
-  // Remove espaços duplicados e bordas
-  const tituloLimpo = texto.replace(/\s+/g, ' ').trim();
-
-  return {
-    tituloLimpo: tituloLimpo || nomeCompleto,
-    prioridade,
-    hora,
-    tags,
-    subtarefas,
-    recorrencia,
-    notas,
-  };
-}
-
-/**
- * Monta o nome completo para salvar no banco agregando hora, tags, prioridade, recorrência, notas e subtarefas.
- */
-export function montarTarefaNome({
-  titulo,
-  prioridade = 'p4',
-  hora = '',
-  tags = [],
-  subtarefas = [],
-  recorrencia = 'never',
-  notas = '',
-}) {
-  let resultado = (titulo || '').trim();
-
-  if (hora && hora.trim()) {
-    const horaLimpa = hora.trim().replace(/^@/, '');
-    resultado += ` @${horaLimpa}`;
-  }
-
-  if (tags && tags.length > 0) {
-    const tagsUnicas = [...new Set(tags.map((t) => t.trim().replace(/^#/, '')))].filter(Boolean);
-    if (tagsUnicas.length > 0) {
-      resultado += ' ' + tagsUnicas.map((t) => `#${t}`).join(' ');
-    }
-  }
-
-  if (prioridade && prioridade !== 'p4') {
-    resultado += ` ${prioridade.toLowerCase()}`;
-  }
-
-  if (recorrencia && recorrencia !== 'never') {
-    resultado += ` ~~${recorrencia}~~`;
-  }
-
-  if (notas && notas.trim()) {
-    resultado += ` <<NOTA:${encodeURIComponent(notas.trim())}>>`;
-  }
-
-  if (subtarefas && subtarefas.length > 0) {
-    const compactas = subtarefas
-      .filter((s) => s.texto && s.texto.trim())
-      .map((s) => ({ t: s.texto.trim(), d: Boolean(s.feito) }));
-    if (compactas.length > 0) {
-      resultado += ` ||${JSON.stringify(compactas)}`;
-    }
-  }
-
-  return resultado.trim();
-}
-
-/**
  * Extrai URLs clicáveis e texto limpo de um campo de notas.
  */
 export function extrairLinksDeTexto(notas = '') {
   if (!notas) return { links: [], textoObservacao: '' };
   const urlRegex = /(https?:\/\/[^\s]+)/g;
-  const links = notas.match(urlRegex) || [];
+  const links = (notas.match(urlRegex) || []).filter(url => {
+    try { return !!new URL(url).hostname; } catch { return false; }
+  });
   const textoObservacao = notas.replace(urlRegex, '').replace(/\s+/g, ' ').trim();
   return { links, textoObservacao };
 }
@@ -244,6 +98,7 @@ export function tocarSomAlerta(tipo = 'notificacao') {
       gain.connect(ctx.destination);
       osc.start(ctx.currentTime + idx * 0.14);
       osc.stop(ctx.currentTime + idx * 0.14 + 0.35);
+      if (idx === notasSom.length - 1) osc.onended = () => { void ctx.close().catch(() => {}); };
     });
   } catch {
     // Ignora caso o navegador bloqueie áudio sem interação
@@ -264,55 +119,13 @@ export function calcularProgressoSubtarefas(subtarefas = []) {
 }
 
 /**
- * Calcula a próxima data (YYYY-MM-DD) a partir de uma data e regra de recorrência.
- */
-export function calcularProximaData(dataAtualStr, regra) {
-  const agora = new Date();
-  let base = agora;
-
-  if (dataAtualStr) {
-    const [ano, mes, dia] = dataAtualStr.split('T')[0].split('-').map(Number);
-    if (!isNaN(ano) && !isNaN(mes) && !isNaN(dia)) {
-      base = new Date(ano, mes - 1, dia);
-    }
-  }
-
-  const proxima = new Date(base.getTime());
-
-  if (regra === 'daily') {
-    proxima.setDate(proxima.getDate() + 1);
-  } else if (regra === 'weekly') {
-    proxima.setDate(proxima.getDate() + 7);
-  } else if (regra === 'monthly') {
-    proxima.setMonth(proxima.getMonth() + 1);
-  } else {
-    proxima.setDate(proxima.getDate() + 1);
-  }
-
-  const yyyy = proxima.getFullYear();
-  const mm = String(proxima.getMonth() + 1).padStart(2, '0');
-  const dd = String(proxima.getDate()).padStart(2, '0');
-  return `${yyyy}-${mm}-${dd}`;
-}
-
-/**
  * Parser de Criação Rápida (Quick Add em linguagem natural).
  * Interpreta títulos como:
  * "Entregar relatório amanhã @15:00 #Faculdade p1"
  * "Reunião com equipe sexta @09:30 #Trabalho"
  */
-export function parseQuickAdd(textoLivre = '') {
+export function parseQuickAdd(textoLivre = '', hoje = new Date()) {
   let texto = (textoLivre || '').trim();
-  const hoje = new Date();
-
-  const formatarDataIso = (d) => {
-    const yyyy = d.getFullYear();
-    const mm = String(d.getMonth() + 1).padStart(2, '0');
-    const dd = String(d.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-  };
-
-  let dataDetectada = formatarDataIso(hoje);
   let prioridade = 'p4';
   let hora = '';
   const tags = [];
@@ -345,107 +158,33 @@ export function parseQuickAdd(textoLivre = '') {
     texto = texto.replace(/#([\wÀ-ÿ-]+)/g, ' ');
   }
 
-  // 4. Reconhecimento de datas em Português
-
-  // Amanhã
-  if (/\b(amanhã|amanha)\b/i.test(texto)) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() + 1);
-    dataDetectada = formatarDataIso(d);
-    texto = texto.replace(/\b(amanhã|amanha)\b/gi, ' ');
-  } else if (/\b(hoje)\b/i.test(texto)) {
-    dataDetectada = formatarDataIso(hoje);
-    texto = texto.replace(/\b(hoje)\b/gi, ' ');
-  } else if (/\b(depois de amanhã|depois de amanha)\b/i.test(texto)) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() + 2);
-    dataDetectada = formatarDataIso(d);
-    texto = texto.replace(/\b(depois de amanhã|depois de amanha)\b/gi, ' ');
-  } else if (/\b(semana que vem|próxima semana|proxima semana)\b/i.test(texto)) {
-    const d = new Date(hoje);
-    d.setDate(d.getDate() + 7);
-    dataDetectada = formatarDataIso(d);
-    texto = texto.replace(/\b(semana que vem|próxima semana|proxima semana)\b/gi, ' ');
-  } else {
-    // Dias da semana
-    const diasSemana = [
-      { nomes: ['domingo'], dia: 0 },
-      { nomes: ['segunda', 'segunda-feira'], dia: 1 },
-      { nomes: ['terça', 'terca', 'terça-feira', 'terca-feira'], dia: 2 },
-      { nomes: ['quarta', 'quarta-feira'], dia: 3 },
-      { nomes: ['quinta', 'quinta-feira'], dia: 4 },
-      { nomes: ['sexta', 'sexta-feira'], dia: 5 },
-      { nomes: ['sábado', 'sabado'], dia: 6 },
-    ];
-
-    for (const item of diasSemana) {
-      for (const n of item.nomes) {
-        const regex = new RegExp(`\\b(${n})\\b`, 'i');
-        if (regex.test(texto)) {
-          const d = new Date(hoje);
-          const hojeDia = hoje.getDay();
-          let diasAte = (item.dia - hojeDia + 7) % 7;
-          if (diasAte === 0) diasAte = 7; // Próximo daquela semana
-          d.setDate(d.getDate() + diasAte);
-          dataDetectada = formatarDataIso(d);
-          texto = texto.replace(regex, ' ');
-          break;
-        }
-      }
-    }
-  }
-
-  // Título limpo restante
-  const tituloLimpo = texto.replace(/\s+/g, ' ').trim();
-
+  const prazo = interpretarPrazo(texto, hoje);
+  const tituloLimpo = prazo.texto.replace(/\s+/g, ' ').trim();
   return {
     titulo: tituloLimpo,
     prioridade,
     hora,
     tags,
-    dataCome: formatarDataIso(hoje),
-    dataTermi: dataDetectada,
+    dataCome: dataLocalIso(hoje),
+    dataTermi: prazo.data,
+    expressao: prazo.expressao,
+    erroData: prazo.erro,
   };
 }
 
 /**
  * Alerta inteligente de prazo levando em conta a data e o horário limite configurado.
  */
-export function verificarPrazoInteligente(dataTerminoStr, status, horaStr = '') {
+export function verificarPrazoInteligente(dataTerminoStr, status, horaStr = '', agora = new Date(), hoje = dataLocalIso(agora)) {
   if (!dataTerminoStr || status === 'concluido') return null;
-
-  const [ano, mes, dia] = dataTerminoStr.split('T')[0].split('-').map(Number);
-
-  let hora = 23;
-  let minuto = 59;
-  let segundo = 59;
-
-  if (horaStr && horaStr.includes(':')) {
-    const [h, m] = horaStr.split(':').map(Number);
-    if (!isNaN(h) && !isNaN(m)) {
-      hora = h;
-      minuto = m;
-      segundo = 0;
-    }
-  }
-
-  const dataTermino = new Date(ano, mes - 1, dia, hora, minuto, segundo);
-  const agora = new Date();
-
-  // Se a data/hora já passou do momento atual
-  if (dataTermino < agora) {
-    return 'atrasada';
-  }
-
-  // Verifica se o prazo vence hoje
-  const hojeFinal = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 23, 59, 59);
-  const hojeInicio = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 0, 0, 0);
-
-  if (dataTermino >= hojeInicio && dataTermino <= hojeFinal) {
-    return 'hoje';
-  }
-
-  return 'ok';
+  const data = dataTerminoStr.slice(0, 10);
+  if (data < hoje) return 'atrasada';
+  if (data > hoje) return 'ok';
+  if (!horaStr) return 'hoje';
+  const [hora, minuto] = horaStr.split(':').map(Number);
+  const prazo = new Date(agora);
+  prazo.setHours(hora, minuto, 0, 0);
+  return prazo < agora ? 'atrasada' : 'hoje';
 }
 
 /**

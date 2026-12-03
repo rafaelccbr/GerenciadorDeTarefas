@@ -1,19 +1,17 @@
 ﻿import assert from 'node:assert/strict';
-import { execFileSync } from 'node:child_process';
 import test from 'node:test';
-import { fileURLToPath } from 'node:url';
-
-const root = fileURLToPath(new URL('../../../', import.meta.url));
+import { executarD1Local, headersLocais } from './localhost.js';
 
 test('conta autenticada sem senha pode criar uma credencial própria', { skip: !process.env.TEST_BASE_URL }, async () => {
   const origin = process.env.TEST_BASE_URL;
   assert.match(origin, /^http:\/\/(localhost|127\.0\.0\.1):\d+$/);
   const password = 'SenhaPropria!934';
   let cookie = '';
+  const headers = headersLocais(origin);
   const call = async (path, body) => {
     const response = await fetch(origin + '/api' + path, {
       method: body ? 'POST' : 'GET',
-      headers: { 'Content-Type': 'application/json', Origin: origin, Cookie: cookie },
+      headers: { ...headers, Cookie: cookie },
       ...(body ? { body: JSON.stringify(body) } : {}),
     });
     const cookies = response.headers.getSetCookie();
@@ -29,10 +27,7 @@ test('conta autenticada sem senha pode criar uma credencial própria', { skip: !
   try {
     // Uma conta sem credencial simula o estado após o acesso social.
     // Este teste não simula nem certifica uma troca de tokens com o Google.
-    execFileSync(process.execPath, [
-      root + 'backend/node_modules/wrangler/bin/wrangler.js', 'd1', 'execute', 'organizador-tarefas', '--local',
-      '--command', `DELETE FROM account WHERE userId = '${id}' AND providerId = 'credential'`,
-    ], { cwd: root, env: { ...process.env, WRANGLER_LOG_PATH: root + '/.wrangler/logs' }, stdio: 'pipe' });
+    executarD1Local(`DELETE FROM account WHERE userId = '${id}' AND providerId = 'credential'`);
     assert.equal((await call('/conta/seguranca')).data.senhaConfigurada, false);
     const created = await call('/conta/senha', { senha: password });
     assert.equal(created.status, 200, JSON.stringify(created.data));

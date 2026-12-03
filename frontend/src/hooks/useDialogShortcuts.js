@@ -7,7 +7,9 @@ export function useDialogShortcuts(onClose) {
     const previousFocus = document.activeElement;
     const dialog = dialogRef.current;
     if (dialog && !dialog.contains(document.activeElement)) {
-      dialog.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled)')?.focus();
+      const inicial = dialog.querySelector('[data-initial-focus]') ||
+        dialog.querySelector('input:not(:disabled), textarea:not(:disabled), select:not(:disabled), button:not(:disabled)');
+      inicial?.focus();
     }
     return () => { if (previousFocus?.isConnected) previousFocus.focus(); };
   }, []);

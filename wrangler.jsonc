@@ -17,6 +17,6 @@
     "database_id": "264eaf9f-04c0-4c6e-b5a3-f824fd651200",
     "migrations_dir": "backend/migrations"
   }],
-  "build": { "command": "npm --prefix frontend run build", "cwd": ".", "watch_dir": ["frontend/src", "backend/src"] },
+  "build": { "command": "npm --prefix frontend run build", "cwd": ".", "watch_dir": ["frontend/src", "backend/src", "shared"] },
   "observability": { "enabled": true }
 }

@@ -19,7 +19,7 @@ export function ModalTermos({ aoConfirmar, aoFechar }) {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/65  p-4">
       {/* Container do Modal com Glassmorphism Translúcido e Borda com Brilho */}
-      <div ref={dialogRef} role="dialog" aria-modal="true" className={`dialog-surface bg-(--surface) relative w-full max-w-2xl  rounded-3xl p-6 sm:p-8 text-(--ink) transition-colors duration-500  flex flex-col max-h-[90vh] ${
+      <div ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="termos-titulo" className={`dialog-surface bg-(--surface) relative w-full max-w-2xl  rounded-3xl p-6 sm:p-8 text-(--ink) transition-colors duration-500  flex flex-col max-h-[90vh] ${
         ehDark
           ? '    border border-(--border) '
           : '    border border-(--border) '
@@ -36,7 +36,7 @@ export function ModalTermos({ aoConfirmar, aoFechar }) {
           </button>
 
         {/* Cabeçalho */}
-        <h2 className="text-2xl sm:text-2xl font-bold mb-4 text-(--ink) text-left  ">
+        <h2 id="termos-titulo" className="text-2xl font-bold mb-4 text-(--ink) text-left">
           Termos de Uso
         </h2>
 
