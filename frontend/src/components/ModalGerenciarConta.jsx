@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
-import { Moon, Sun, X } from 'lucide-react';
+import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/theme.js';
-import { useDialogShortcuts } from '../hooks/useDialogShortcuts.js';
 import { atualizarPerfilApi, configurarSenhaApi, excluirContaApi, segurancaContaApi, sessaoAtualApi } from '../services/api.js';
 import { erroSenha } from '../utils/senha.js';
 import { CampoSenha } from './CampoSenha.jsx';
+import { Dialogo } from './ui/Dialogo.jsx';
 
 const secoes = [['perfil', 'Perfil'], ['senha', 'Senha'], ['excluir', 'Excluir conta']];
 
@@ -24,7 +24,6 @@ export function ModalGerenciarConta({ usuario, aoAtualizarUsuario, aoExcluirCont
   const [senhaExclusao, setSenhaExclusao] = useState('');
   const [aceitou, setAceitou] = useState(false);
   const [palavra, setPalavra] = useState('');
-  const ref = useDialogShortcuts(() => { if (!salvando) aoFechar(); });
 
   useEffect(() => {
     let ativo = true;
@@ -85,23 +84,17 @@ export function ModalGerenciarConta({ usuario, aoAtualizarUsuario, aoExcluirCont
   }
 
   return (
-    <div className="dialog-overlay">
-      <section className="dialog-surface account-dialog" ref={ref} role="dialog" aria-modal="true" aria-labelledby="conta-titulo">
-        <header className="dialog-heading">
-          <h2 id="conta-titulo">Minha conta</h2>
-          <button type="button" className="icon-action" aria-label="Fechar diálogo" disabled={salvando} onClick={aoFechar}><X size={19} /></button>
-        </header>
-        <div className="account-scroll">
-          <nav className="account-nav" aria-label="Configurações da conta">
+    <Dialogo id="conta" titulo="Minha conta" className="account-dialog" aoFechar={aoFechar} bloqueado={salvando}>
+          <nav className="tabs" aria-label="Configurações da conta">
             {secoes.map(([id, rotulo]) => <button type="button" key={id} disabled={salvando} aria-pressed={secao === id}
-              onClick={() => { setSecao(id); setAviso(null); }}>{rotulo}</button>)}
+              data-perigo={id === 'excluir' || undefined} onClick={() => { setSecao(id); setAviso(null); }}>{rotulo}</button>)}
           </nav>
-          {aviso && <p className={aviso.erro ? 'form-error' : 'form-success'} role={aviso.erro ? 'alert' : 'status'}>{aviso.texto}</p>}
-          {erroSeguranca && <div className="form-error" role="alert">
-            Não foi possível consultar as opções da conta.
-            <button type="button" className="subtle-button" onClick={() => { setErroSeguranca(false); setTentativa(atual => atual + 1); }}>Tentar novamente</button>
+          {aviso && <p className="form-message" data-tipo={aviso.erro ? 'erro' : 'sucesso'} role={aviso.erro ? 'alert' : 'status'}>{aviso.texto}</p>}
+          {erroSeguranca && <div className="form-message" data-tipo="erro" role="alert">
+            <span>Não foi possível consultar as opções da conta.</span>
+            <button type="button" className="text-button" onClick={() => { setErroSeguranca(false); setTentativa(atual => atual + 1); }}>Tentar novamente</button>
           </div>}
-          {!seguranca && !erroSeguranca && <p className="account-caption" role="status">Consultando opções da conta…</p>}
+          {!seguranca && !erroSeguranca && <p className="field-help" role="status">Consultando opções da conta…</p>}
           {secao === 'perfil' && (
             <form onSubmit={salvarPerfil} className="account-form" aria-busy={salvando}>
               <div className="field"><label htmlFor="conta-nome">Nome completo</label>
@@ -109,42 +102,40 @@ export function ModalGerenciarConta({ usuario, aoAtualizarUsuario, aoExcluirCont
               <div className="field"><label htmlFor="conta-email">E-mail</label>
                 <input id="conta-email" type="email" autoComplete="email" value={email} required
                   readOnly={!seguranca?.emailAlteravel} onChange={event => setEmail(event.target.value)} aria-describedby="conta-email-ajuda" />
-                <p className="account-caption" id="conta-email-ajuda">{seguranca?.emailAlteravel
+                <p className="field-help" id="conta-email-ajuda">{seguranca?.emailAlteravel
                   ? 'Confirme a alteração no novo endereço de e-mail.' : 'O e-mail identifica sua conta de acesso.'}</p></div>
-              <fieldset className="field account-appearance">
+              <fieldset className="field">
                 <legend>Aparência</legend>
-                <div>
-                  <button type="button" className="ui-button" aria-pressed={tema === 'light'} onClick={() => setTema('light')}><Sun size={16} />Claro</button>
-                  <button type="button" className="ui-button" aria-pressed={tema === 'dark'} onClick={() => setTema('dark')}><Moon size={16} />Noturno</button>
+                <div className="choice-group">
+                  <button type="button" className="choice" aria-pressed={tema === 'light'} onClick={() => setTema('light')}><span><Sun size={15} aria-hidden="true" />Claro</span></button>
+                  <button type="button" className="choice" aria-pressed={tema === 'dark'} onClick={() => setTema('dark')}><span><Moon size={15} aria-hidden="true" />Noturno</span></button>
                 </div>
               </fieldset>
-              <div className="dialog-actions"><button className="ui-button ui-primary" disabled={salvando || !seguranca}>Salvar alterações</button></div>
+              <div className="form-actions"><button className="button button-primary" disabled={salvando || !seguranca}>Salvar alterações</button></div>
             </form>
           )}
           {secao === 'senha' && (
             <form onSubmit={salvarSenha} className="account-form" aria-busy={salvando}>
               {seguranca?.senhaConfigurada && <CampoSenha id="current-password" rotulo="Senha atual" value={senhaAtual} onChange={setSenhaAtual} atual />}
-              {seguranca && !seguranca.senhaConfigurada && <p className="account-caption">Crie uma senha de acesso para sua conta. Você também pode continuar entrando com Google.</p>}
+              {seguranca && !seguranca.senhaConfigurada && <p className="field-help">Crie uma senha de acesso para sua conta. Você também pode continuar entrando com Google.</p>}
               <CampoSenha id="conta-senha-nova" rotulo="Nova senha" value={senhaNova} onChange={setSenhaNova} />
-              <p className="account-caption">Use de 8 a 128 caracteres, com uma maiúscula, um número e um símbolo.</p>
+              <p className="field-help">Use de 8 a 128 caracteres, com uma maiúscula, um número e um símbolo.</p>
               <CampoSenha id="conta-senha-confirmar" rotulo="Confirmar nova senha" value={confirmacao} onChange={setConfirmacao} />
-              <div className="dialog-actions"><button className="ui-button ui-primary" disabled={salvando || !seguranca}>Salvar senha</button></div>
+              <div className="form-actions"><button className="button button-primary" disabled={salvando || !seguranca}>Salvar senha</button></div>
             </form>
           )}
           {secao === 'excluir' && (
             <form onSubmit={excluir} className="account-form" aria-busy={salvando}>
-              <p className="form-error">Ao excluir sua conta, tarefas, perfil e sessões serão apagados permanentemente. Salve um backup antes de continuar.</p>
+              <p className="form-message" data-tipo="erro">Ao excluir sua conta, tarefas, perfil e sessões serão apagados permanentemente. Salve um backup antes de continuar.</p>
               {seguranca?.senhaConfigurada && <CampoSenha id="delete-password" rotulo="Confirme sua senha" value={senhaExclusao} onChange={setSenhaExclusao} atual />}
-              <label className="terms-choice"><input id="confirma-exclusao" type="checkbox" checked={aceitou}
+              <label className="check-line"><input id="confirma-exclusao" type="checkbox" checked={aceitou}
                 onChange={event => setAceitou(event.target.checked)} />Entendo que meus dados serão excluídos.</label>
               <div className="field"><label htmlFor="conta-confirma-exclusao">Digite EXCLUIR para confirmar</label>
                 <input id="conta-confirma-exclusao" placeholder="EXCLUIR" value={palavra} onChange={event => setPalavra(event.target.value)} /></div>
-              <div className="dialog-actions"><button className="ui-button ui-danger"
+              <div className="form-actions"><button className="button button-danger"
                 disabled={salvando || !seguranca || !aceitou || palavra.trim().toUpperCase() !== 'EXCLUIR'}>Excluir minha conta</button></div>
             </form>
           )}
-        </div>
-      </section>
-    </div>
+    </Dialogo>
   );
 }

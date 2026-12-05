@@ -1,14 +1,12 @@
 import { Moon, Sun } from 'lucide-react';
 import { useTheme } from '../context/theme.js';
 
-export function SeletorTema({ mostrarTexto = true, className = '' }) {
+export function SeletorTema() {
   const { tema, alternarTema } = useTheme();
-  const escuro = tema === 'dark';
-  const destino = escuro ? 'claro' : 'noturno';
+  const destino = tema === 'dark' ? 'claro' : 'noturno';
   return (
-    <button type="button" onClick={alternarTema} className={"ui-button " + ('theme-switch ' + className)} title={'Mudar para tema ' + destino} aria-label={'Mudar para tema ' + destino}>
-      {escuro ? <Sun size={16} /> : <Moon size={16} />}
-      {mostrarTexto && <span className="hidden sm:inline">Tema {destino}</span>}
+    <button type="button" onClick={alternarTema} className="icon-button" title={`Usar tema ${destino}`} aria-label={`Usar tema ${destino}`}>
+      {tema === 'dark' ? <Sun size={16} aria-hidden="true" /> : <Moon size={16} aria-hidden="true" />}
     </button>
   );
 }

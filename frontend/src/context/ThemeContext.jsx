@@ -42,7 +42,7 @@ export function ThemeProvider({ children }) {
     // Sincroniza a cor da barra de navegação/status no navegador do celular
     const metaThemeColor = document.querySelector('meta[name="theme-color"]');
     if (metaThemeColor) {
-      metaThemeColor.setAttribute('content', tema === 'dark' ? '#09070d' : '#f7fafc');
+      metaThemeColor.setAttribute('content', tema === 'dark' ? '#17141c' : '#ffffff');
     }
   }, [tema]);
 

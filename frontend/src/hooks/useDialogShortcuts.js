@@ -2,6 +2,9 @@ import { useEffect, useRef } from 'react';
 
 export function useDialogShortcuts(onClose) {
   const dialogRef = useRef(null);
+  // A função de fechar muda a cada render; o ouvinte de teclado lê sempre a mais recente sem ser recriado.
+  const fecharRef = useRef(onClose);
+  useEffect(() => { fecharRef.current = onClose; });
 
   useEffect(() => {
     const previousFocus = document.activeElement;
@@ -30,13 +33,15 @@ export function useDialogShortcuts(onClose) {
         return;
       }
       if (event.key !== 'Escape') return;
+      // Esc dentro de um menu aberto fecha só o menu (o próprio Menu trata a tecla).
+      if (event.target.closest?.('[role="menu"]')) return;
       event.preventDefault();
       event.stopImmediatePropagation();
-      onClose();
+      fecharRef.current();
     };
     document.addEventListener('keydown', onKeyDown, true);
     return () => document.removeEventListener('keydown', onKeyDown, true);
-  }, [onClose]);
+  }, []);
 
   return dialogRef;
 }

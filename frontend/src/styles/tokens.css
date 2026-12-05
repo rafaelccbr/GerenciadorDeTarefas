@@ -1,0 +1,112 @@
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  src: url("/fonts/plus-jakarta-sans.woff2") format("woff2");
+  font-weight: 400 800;
+  font-style: normal;
+  font-display: swap;
+}
+
+/*
+ * Tokens do Organizador.
+ * Violeta da marca (Roxo perfeito) só em: ação principal, hoje, seleção, foco e progresso.
+ * Vermelho só em atraso e exclusão. Âmbar só em horário vencido hoje. Verde em concluída.
+ * Prioridade tem escala própria (P1 laranja, P2 azul, P3 verde-azulado, P4 neutra) para não competir com estado.
+ * Pares de texto conferidos em ≥ 4,5:1; bordas de controle em ≥ 3:1.
+ */
+:root {
+  color-scheme: light;
+  --font: "Plus Jakarta Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --ground: #f6f5f9;
+  --surface: #ffffff;
+  --raised: #f9f8fb;
+  --hover: #f1eff5;
+  --active: #ebe8f1;
+  --ink: #1a1523;
+  --muted: #5d5768;
+  --line: #e6e3ec;
+  --rule: #efedf3;
+  --control: #8c8597;
+
+  --brand: #6a2bd8;
+  --brand-hover: #5a1fc4;
+  --on-brand: #ffffff;
+  --brand-ink: #6a2bd8;
+  --brand-soft: #f1ebfc;
+
+  --danger: #b42339;
+  --danger-soft: #fcebee;
+  --danger-line: #e7a4b0;
+  --warning: #8a5200;
+  --warning-soft: #fdf3e1;
+  --success: #1e7a4c;
+  --success-soft: #e7f5ec;
+  --p1: #c2410c;
+  --p1-soft: #fdeee3;
+  --p2: #1f5fc4;
+  --p2-soft: #e8effb;
+  --p3: #0f766e;
+  --p3-soft: #e1f3f0;
+
+  --scrim: rgb(20 14 30 / 0.42);
+  --shadow-float: 0 1px 2px rgb(26 21 35 / 0.06), 0 10px 28px -6px rgb(26 21 35 / 0.18);
+  --shadow-sheet: -18px 0 48px -18px rgb(26 21 35 / 0.28);
+
+  --radius-chip: 4px;
+  --radius-control: 6px;
+  --radius-panel: 8px;
+  --radius-dialog: 12px;
+
+  --fs-11: 11px;
+  --fs-12: 12px;
+  --fs-13: 13px;
+  --fs-14: 14px;
+  --fs-16: 16px;
+  --fs-20: 20px;
+  --fs-24: 24px;
+
+  --control-h: 34px;
+  --touch: 44px;
+  --sidebar-w: 248px;
+  --summary-w: 296px;
+  --gutter: clamp(16px, 3.2vw, 40px);
+  --ease: cubic-bezier(0.2, 0, 0, 1);
+}
+
+:root.theme-dark {
+  color-scheme: dark;
+  --ground: #0f0d13;
+  --surface: #17141c;
+  --raised: #1d1a23;
+  --hover: #221e29;
+  --active: #2a2531;
+  --ink: #f3f1f6;
+  --muted: #ada6b8;
+  --line: #2b2633;
+  --rule: #221e29;
+  --control: #7d7489;
+
+  --brand: #7a45e6;
+  --brand-hover: #8a5aef;
+  --on-brand: #ffffff;
+  --brand-ink: #b08cf7;
+  --brand-soft: #2a2140;
+
+  --danger: #f2788c;
+  --danger-soft: #33181f;
+  --danger-line: #7c3443;
+  --warning: #e8b866;
+  --warning-soft: #30250f;
+  --success: #6fd3a0;
+  --success-soft: #14281d;
+  --p1: #fb8c4c;
+  --p1-soft: #3a2213;
+  --p2: #7fabf6;
+  --p2-soft: #17223a;
+  --p3: #4cc3b4;
+  --p3-soft: #102b28;
+
+  --scrim: rgb(0 0 0 / 0.6);
+  --shadow-float: 0 0 0 1px #2b2633, 0 14px 32px -8px rgb(0 0 0 / 0.7);
+  --shadow-sheet: -1px 0 0 #2b2633, -18px 0 48px -18px rgb(0 0 0 / 0.8);
+}

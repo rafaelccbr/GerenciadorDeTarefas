@@ -1,8 +1,27 @@
 import { useMemo, useRef, useState } from 'react';
-import { CalendarDays, Plus } from 'lucide-react';
-import { formatarData } from '../utils/datas.js';
+import { CalendarDays, Clock3, Flag, Hash, Plus } from 'lucide-react';
+import { rotuloPrazo } from '../utils/agenda.js';
 import { montarTarefaNome, parseQuickAdd } from '../utils/tarefaParser.js';
 import { Tecla } from './Tecla.jsx';
+
+/** Chips com o que o interpretador entendeu. Reutilizado na demonstração do login. */
+export function LeituraTarefa({ dados, prazo, hoje, manual = false }) {
+  const { curto } = rotuloPrazo(prazo, '', hoje);
+  return (
+    <ul className="parse-chips" aria-label="O que foi entendido">
+      <li data-tipo="prazo" data-padrao={!dados.expressao && !manual}>
+        <CalendarDays size={13} aria-hidden="true" />
+        <span className="sr-only">Prazo: </span>{curto === 'Hoje' ? 'Hoje' : curto}
+        {dados.expressao && !manual && <small>“{dados.expressao.trim()}”</small>}
+      </li>
+      {dados.hora && <li data-tipo="hora"><Clock3 size={13} aria-hidden="true" /><span className="sr-only">Horário: </span>{dados.hora}</li>}
+      {dados.tags.map(tag => <li key={tag} data-tipo="tag"><Hash size={13} aria-hidden="true" /><span className="sr-only">Tag: </span>{tag}</li>)}
+      {dados.prioridade !== 'p4' && <li data-tipo="prioridade" data-priority={dados.prioridade}>
+        <Flag size={13} aria-hidden="true" /><span className="sr-only">Prioridade: </span>{dados.prioridade.toUpperCase()}
+      </li>}
+    </ul>
+  );
+}
 
 export function CriacaoRapida({ onCreate, disabled, hoje }) {
   const [texto, setTexto] = useState('');
@@ -30,34 +49,33 @@ export function CriacaoRapida({ onCreate, disabled, hoje }) {
   }
 
   return (
-    <form className="quick-composer" onSubmit={submit}>
-      <div className="quick-composer-row">
-        <Plus size={18} aria-hidden="true" />
+    <form className="composer" onSubmit={submit} data-preenchido={preenchido} aria-busy={disabled}>
+      <div className="composer-row">
+        <Plus size={18} aria-hidden="true" className="composer-icon" />
         <label className="sr-only" htmlFor="quick-add">Adicionar tarefa com linguagem natural</label>
-        <input id="quick-add" ref={input} value={texto} readOnly={disabled}
-          placeholder="Adicionar tarefa…" autoComplete="off"
+        <input id="quick-add" ref={input} value={texto} readOnly={disabled} enterKeyHint="done"
+          placeholder="Adicionar tarefa: “Revisar slides sexta @14:00 #Faculdade p2”" autoComplete="off"
+          aria-describedby={preenchido ? 'quick-add-leitura' : undefined}
           onChange={event => {
             setTexto(event.target.value);
             if (!event.target.value.trim()) setDataManual('');
           }} />
-        <button type="submit" className="ui-button ui-primary primary-button" aria-keyshortcuts="Enter"
+        <button type="submit" className="button button-primary composer-submit" aria-keyshortcuts="Enter"
           disabled={disabled || !dados.titulo || !!invalido} aria-label="Adicionar tarefa">
-          <span>Adicionar</span><Tecla>Enter</Tecla>
+          <span>{disabled ? 'Salvando…' : 'Adicionar'}</span><Tecla>Enter</Tecla>
         </button>
       </div>
       {preenchido && (
-        <div className="quick-preview">
-          <label htmlFor="quick-prazo"><CalendarDays size={15} aria-hidden="true" /> Prazo</label>
-          <input id="quick-prazo" type="date" value={prazo} readOnly={disabled}
-            onChange={event => setDataManual(event.target.value)} />
-          {dataManual ? (
-            <button className="subtle-button" type="button" disabled={disabled}
-              onClick={() => setDataManual('')}>Usar data sugerida</button>
-          ) : (
-            <span className={invalido ? 'text-(--negative)' : ''}>
-              {invalido || (dados.expressao ? `“${dados.expressao}” → ${formatarData(prazo)}` : 'Hoje por padrão')}
-            </span>
-          )}
+        <div className="composer-read" id="quick-add-leitura">
+          {invalido ? <p className="composer-error" role="alert">{invalido}</p>
+            : <LeituraTarefa dados={dados} prazo={prazo} hoje={hoje} manual={!!dataManual} />}
+          <div className="composer-date">
+            <label htmlFor="quick-prazo">Mudar prazo</label>
+            <input id="quick-prazo" type="date" value={prazo} readOnly={disabled}
+              onChange={event => setDataManual(event.target.value)} />
+            {dataManual && <button className="text-button" type="button" disabled={disabled}
+              onClick={() => setDataManual('')}>Usar a data do texto</button>}
+          </div>
         </div>
       )}
     </form>

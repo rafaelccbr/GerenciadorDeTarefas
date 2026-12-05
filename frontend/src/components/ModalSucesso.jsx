@@ -1,18 +1,12 @@
-import { CheckCircle2 } from 'lucide-react';
-import { useDialogShortcuts } from '../hooks/useDialogShortcuts.js';
+import { Dialogo } from './ui/Dialogo.jsx';
 
 export function ModalSucesso({ email, verificarEmail = true, aoFechar }) {
-  const ref = useDialogShortcuts(aoFechar);
   return (
-    <div className="dialog-overlay">
-      <section ref={ref} className="dialog-surface confirm-dialog" role="dialog" aria-modal="true" aria-labelledby="cadastro-sucesso">
-        <CheckCircle2 size={23} className="mb-2 text-(--success-ink)" aria-hidden="true" />
-        <h2 id="cadastro-sucesso">Conta criada</h2>
-        {verificarEmail
-          ? <p>Enviamos um link de confirmação para <strong>{email}</strong>. Confira também a caixa de spam.</p>
-          : <p>Você já pode entrar com <strong>{email}</strong> e a senha cadastrada.</p>}
-        <div className="dialog-actions"><button type="button" className="ui-button ui-primary" onClick={aoFechar}>Ir para o login</button></div>
-      </section>
-    </div>
+    <Dialogo id="cadastro-sucesso" titulo="Conta criada" className="confirm-dialog" aoFechar={aoFechar}
+      rodape={<button type="button" className="button button-primary" onClick={aoFechar}>Ir para o login</button>}>
+      {verificarEmail
+        ? <p>Enviamos um link de confirmação para <strong>{email}</strong>. Abra o link para ativar a conta e confira também a caixa de spam.</p>
+        : <p>Você já pode entrar com <strong>{email}</strong> e a senha cadastrada.</p>}
+    </Dialogo>
   );
 }
