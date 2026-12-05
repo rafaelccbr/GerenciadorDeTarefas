@@ -122,13 +122,12 @@ body:has(.dialog-surface) { overflow: hidden; }
 .focus-clock { display: grid; justify-items: center; gap: 6px; padding: 14px 0 12px; }
 .focus-time { font-size: 40px; font-weight: 600; line-height: 1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
 .focus-cycles { color: var(--muted); font-size: var(--fs-12); }
-.focus-widget progress, .ratio progress {
+.ratio progress {
   appearance: none; width: 100%; height: 6px; border: 0; border-radius: 3px; overflow: hidden; background: var(--hover);
 }
-.focus-widget progress { width: 200px; max-width: 90%; }
-.focus-widget progress::-webkit-progress-bar, .ratio progress::-webkit-progress-bar { background: var(--hover); }
-.focus-widget progress::-webkit-progress-value, .ratio progress::-webkit-progress-value { background: var(--brand); border-radius: 3px; }
-.focus-widget progress::-moz-progress-bar, .ratio progress::-moz-progress-bar { background: var(--brand); border-radius: 3px; }
+.ratio progress::-webkit-progress-bar { background: var(--hover); }
+.ratio progress::-webkit-progress-value { background: var(--brand); border-radius: 3px; }
+.ratio progress::-moz-progress-bar { background: var(--brand); border-radius: 3px; }
 .focus-actions { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 6px; }
 .focus-minimized { display: flex; align-items: center; gap: 8px; padding: 6px 6px 6px 12px; width: min(300px, calc(100vw - 24px)); }
 .focus-minimized .focus-time { font-size: var(--fs-16); }

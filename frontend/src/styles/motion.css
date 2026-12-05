@@ -1,0 +1,82 @@
+/*
+ * Movimento. Cada efeito responde a uma ação ou mostra o que mudou; nada se mexe sozinho.
+ * Com "reduzir movimento" ligado no sistema, as transições são puladas (utils/transicao.js)
+ * e as animações de entrada ficam desligadas no fim deste arquivo.
+ */
+:root { --ease-saida: cubic-bezier(.4, 0, 1, 1); --ease-mola: cubic-bezier(.3, 1.45, .55, 1); }
+
+/* 1. Concluir: o círculo se preenche com um pequeno salto e o ✓ é traçado. */
+.task-check[data-marcando] > span {
+  background: var(--success); border-color: var(--success); animation: check-preenche 320ms var(--ease-mola);
+}
+.task-check[data-marcando] svg path { stroke-dasharray: 24; stroke-dashoffset: 24; animation: check-traca 240ms 80ms var(--ease) forwards; }
+:is(.task-row, .board-card):has(.task-check[data-marcando]) .task-title {
+  color: var(--muted); text-decoration-line: line-through; text-decoration-color: var(--control);
+}
+@keyframes check-preenche { 0% { transform: scale(.7); } 55% { transform: scale(1.15); } 100% { transform: scale(1); } }
+@keyframes check-traca { to { stroke-dashoffset: 0; } }
+
+/*
+ * 1, 4, 5 e 6. Transições entre estados da lista (View Transitions API).
+ * Tarefas, cabeçalhos de grupo e colunas levam o nome em --vt-nome (JSX), aplicado só enquanto há transição:
+ * view-transition-name cria contexto de empilhamento e, fixo, prenderia o menu "⋯" atrás da linha seguinte. A raiz não faz crossfade:
+ * o que não tem nome troca na hora, e só as tarefas e os grupos se movem.
+ */
+.task-row, .board-card { view-transition-class: tarefa; }
+.group-heading { view-transition-class: grupo; }
+[data-transicao]:not([data-transicao="modo"]) :is(.task-row, .board-card, .group-heading, .board-column) { view-transition-name: var(--vt-nome); }
+::view-transition-group(*) { animation-duration: 280ms; animation-timing-function: var(--ease); }
+/* Durante a animação os cliques atravessam para a página: nenhum toque se perde. */
+:root::view-transition { pointer-events: none; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; }
+/* Colunas do quadro: a altura acompanha o cartão que entra ou sai; o conteúdo não esmaece. */
+::view-transition-old(.coluna) { animation: none; opacity: 0; }
+::view-transition-new(.coluna) { animation: none; height: 100%; }
+.board-column { view-transition-class: coluna; }
+/* A tarefa que sai (concluída para um grupo recolhido, excluída, filtrada) desliza para a direita e some. */
+::view-transition-old(.tarefa):only-child, ::view-transition-old(.grupo):only-child { animation: item-sai 200ms var(--ease-saida) both; }
+::view-transition-new(.tarefa):only-child, ::view-transition-new(.grupo):only-child { animation: item-entra 260ms 40ms var(--ease) both; }
+@keyframes item-sai { to { opacity: 0; transform: translateX(14px); } }
+@keyframes item-entra { from { opacity: 0; transform: translateY(-6px); } }
+
+/* Camadas fixas ficam acima das tarefas em movimento, como na página. */
+[data-transicao] .topbar { view-transition-name: barra-superior; }
+[data-transicao] .dialog-overlay { view-transition-name: dialogo; }
+[data-transicao] .toast { view-transition-name: aviso; }
+[data-transicao] .focus-widget { view-transition-name: pomodoro; }
+::view-transition-group(barra-superior), ::view-transition-group(pomodoro) { animation: none; }
+
+/* 4. Lista ⇄ Quadro: a área inteira troca com um deslize curto, sem transformar linha em cartão. */
+[data-transicao="modo"] .task-area { view-transition-name: area-tarefas; }
+::view-transition-old(area-tarefas) { animation: area-sai 140ms var(--ease-saida) both; }
+::view-transition-new(area-tarefas) { animation: area-entra 280ms 60ms var(--ease) both; }
+@keyframes area-sai { to { opacity: 0; } }
+@keyframes area-entra { from { opacity: 0; transform: translateY(10px); } }
+
+/* 2. Faixa da semana: a marca de cada tarefa nova cai no dia; na carga, caem em sequência. */
+.week-ticks i { animation: marca-cai 380ms calc(var(--i, 0) * 45ms) var(--ease-mola) both; }
+@keyframes marca-cai { from { opacity: 0; transform: translateY(-12px) scaleX(.5); } }
+
+/* 3. Criação rápida: cada parte entendida entra como chip enquanto se digita. */
+.parse-chips li { animation: chip-entra 220ms var(--ease) both; }
+.parse-chips li:nth-child(2) { animation-delay: 40ms; }
+.parse-chips li:nth-child(3) { animation-delay: 80ms; }
+.parse-chips li:nth-child(n + 4) { animation-delay: 120ms; }
+@keyframes chip-entra { from { opacity: 0; transform: translateY(4px) scale(.94); } }
+
+/* 7. Pomodoro: o anel se fecha conforme o tempo passa e pulsa uma vez no fim do ciclo. */
+.focus-ring { position: relative; display: grid; place-items: center; width: 140px; height: 140px; }
+.focus-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+.focus-ring circle { fill: none; stroke-width: 6; }
+.focus-ring-track { stroke: var(--hover); }
+.focus-ring-value { stroke: var(--brand); stroke-linecap: round; transition: stroke-dashoffset 1s linear, stroke 300ms var(--ease); }
+.focus-ring .focus-time { font-size: 32px; }
+.focus-ring[data-fim] { animation: anel-pulsa 700ms var(--ease) 2; }
+.focus-ring[data-fim] .focus-ring-value { stroke: var(--success); }
+@keyframes anel-pulsa { 50% { transform: scale(1.06); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .week-ticks i, .parse-chips li, .task-check[data-marcando] > span, .focus-ring[data-fim] { animation: none; }
+  .task-check[data-marcando] svg path { animation: none; stroke-dashoffset: 0; }
+  .focus-ring-value { transition: none; }
+}

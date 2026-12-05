@@ -26,6 +26,27 @@ A tela principal foi reorganizada em torno da pergunta "o que preciso fazer agor
 - No celular, a busca fica atrás de um ícone na barra superior, as ações das linhas ficam sempre visíveis, o alvo de concluir tem 44 px, o Pomodoro começa minimizado e os atalhos de teclado não aparecem.
 - Os avisos são anunciados por uma região viva fixa. Um erro de carga aparece uma vez só, na área da lista, com "Tentar novamente".
 
+### Movimento
+
+Os efeitos ficam em `frontend/src/styles/motion.css`, e as transições da lista em `frontend/src/utils/transicao.js`.
+
+- **Concluir:** o círculo se preenche e o ✓ é traçado na hora. Depois da gravação, a tarefa desliza para o grupo de concluídas.
+- **Trocar a disposição:** ao mudar de visão, ordenar, abrir ou fechar um grupo ou mover um cartão entre colunas, cada tarefa desliza da posição antiga até a nova. Lista e Quadro trocam com um deslize curto da área inteira.
+- **Faixa da semana:** a marca de uma tarefa nova cai no dia certo. Na primeira carga, as marcas caem em sequência.
+- **Criação rápida:** cada parte entendida (prazo, horário, tag, prioridade) entra como chip enquanto se digita.
+- **Pomodoro:** o anel se fecha conforme o tempo passa e pulsa uma vez no fim do ciclo. Uma barra `<progress>` oculta continua informando o tempo a leitores de tela.
+
+Os nomes de `view-transition-name` são aplicados só enquanto há uma transição em andamento. Fixos, eles criariam um contexto de empilhamento em cada linha, e o menu "⋯" ficaria atrás da linha seguinte; os testes encontraram isso. Durante a animação, os cliques atravessam para a página.
+
+Nada disso acontece em três casos: navegadores sem a API, listas com mais de 160 itens e o modo "reduzir movimento" ativado.
+
+O roteiro `.taste-skill/redesign-2026-12/teste-movimento.js` confirmou cada efeito:
+
+- 12 transições sem falha;
+- animações nos chips e na marca da faixa;
+- anel do Pomodoro em 40% após 10 minutos simulados, com o pulso no fim;
+- nenhuma transição ou animação de entrada com "reduzir movimento".
+
 ### Validação local
 
 Feita com Playwright (`playwright-core` no Edge) e axe-core 4.14.1, com contas temporárias excluídas ao final. Os roteiros e as evidências ficam em `.taste-skill/redesign-2026-12/`, ignorado pelo Git.

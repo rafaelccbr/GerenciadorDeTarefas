@@ -14,12 +14,21 @@ const transicoes = {
 };
 
 function Conclusao({ tarefa, titulo, prioridade, ocupada, mover }) {
+  // Ao concluir, o círculo se preenche e o ✓ é traçado na hora; a linha só muda de grupo depois da gravação.
+  const [marcando, setMarcando] = useState(false);
   const concluida = tarefa.status === 'concluido';
+  const marcada = concluida || marcando;
   const acao = concluida ? 'Desmarcar como concluída' : 'Marcar como concluída';
+  async function alternar() {
+    if (concluida) return mover(tarefa, 'pendente');
+    setMarcando(true);
+    const resposta = await mover(tarefa, 'concluido');
+    if (!resposta) setMarcando(false);
+  }
   return (
-    <button type="button" className="task-check" data-priority={prioridade} title={acao} aria-label={`${acao}: ${titulo}`}
-      disabled={ocupada} aria-pressed={concluida} onClick={() => mover(tarefa, concluida ? 'pendente' : 'concluido')}>
-      <span>{concluida && <Check size={12} strokeWidth={3} aria-hidden="true" />}</span>
+    <button type="button" className="task-check" data-priority={prioridade} data-marcando={marcando || undefined} title={acao}
+      aria-label={`${acao}: ${titulo}`} disabled={ocupada} aria-pressed={marcada} onClick={alternar}>
+      <span>{marcada && <Check size={12} strokeWidth={3} aria-hidden="true" />}</span>
     </button>
   );
 }
@@ -117,7 +126,7 @@ const Linha = memo(function Linha({ tarefa, ocupada, acoes, prazo, hoje }) {
   const [expandida, setExpandida] = useState(false);
   const dados = detalhesTarefa(tarefa);
   return (
-    <li className="task-row" data-completed={tarefa.status === 'concluido'} aria-busy={ocupada}>
+    <li className="task-row" data-completed={tarefa.status === 'concluido'} aria-busy={ocupada} style={{ '--vt-nome': `tarefa-${tarefa.id}` }}>
       <Conclusao tarefa={tarefa} titulo={dados.tituloLimpo} prioridade={dados.prioridade} ocupada={ocupada} mover={acoes.mover} />
       <div className="task-main">
         <div className="task-title-line">
@@ -139,7 +148,7 @@ export const ListaAgrupada = memo(function ListaAgrupada({ grupos, recolhidos, a
         const aberto = !recolhidos.has(grupo.id);
         return (
           <section key={grupo.id} className="task-group" data-grupo={grupo.id} aria-labelledby={`grupo-${grupo.id}`}>
-            <h3 className="group-heading" id={`grupo-${grupo.id}`}>
+            <h3 className="group-heading" id={`grupo-${grupo.id}`} style={{ '--vt-nome': `grupo-${grupo.id}` }}>
               <button type="button" aria-expanded={aberto} onClick={() => alternarGrupo(grupo.id)}>
                 <ChevronRight size={15} aria-hidden="true" className="group-chevron" />
                 <span>{grupo.titulo}</span>
@@ -162,6 +171,7 @@ const Cartao = memo(function Cartao({ tarefa, acoes, ocupada, prazo, hoje }) {
   const dados = detalhesTarefa(tarefa);
   return (
     <article className="board-card" data-completed={tarefa.status === 'concluido'} aria-busy={ocupada}
+      style={{ '--vt-nome': `tarefa-${tarefa.id}` }}
       draggable={!ocupada} onDragStart={event => {
         event.dataTransfer.setData('text/plain', String(tarefa.id));
         event.dataTransfer.effectAllowed = 'move';
@@ -190,6 +200,7 @@ export const QuadroTarefas = memo(function QuadroTarefas({ tarefas, ordenacao, a
     <div className="board" role="region" onDragEnd={() => setAlvo(null)} aria-label="Quadro por status">
       {Object.entries(colunas).map(([status, itens]) => (
         <section key={status} className="board-column" aria-labelledby={`coluna-${status}`} data-target={alvo === status}
+          style={{ '--vt-nome': `coluna-${status}` }}
           data-status={status}
           onDragOver={event => {
             if (event.dataTransfer.effectAllowed !== 'move') return;

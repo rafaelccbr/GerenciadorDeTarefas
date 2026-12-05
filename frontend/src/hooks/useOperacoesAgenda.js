@@ -30,11 +30,12 @@ export function useOperacoesAgenda({ tarefas, porId, salvar, setAviso, atualizar
   }, [salvar]);
 
   const mover = useCallback(async (tarefa, status) => {
-    if (tarefa.status === status) return;
+    if (tarefa.status === status) return null;
     const resposta = await salvar(tarefa.id, () => atualizarStatusApi(tarefa.id, status, tarefa.version),
       status === 'concluido' ? 'Tarefa concluída.' : status === 'em_andamento' ? 'Tarefa iniciada.' : 'Tarefa reaberta.');
     if (resposta?.proxima) setAviso({ texto: 'Tarefa concluída. A próxima ocorrência foi agendada.' });
     if (resposta && status === 'concluido') celebrar();
+    return resposta;
   }, [salvar, setAviso]);
 
   const soltar = useCallback((id, status) => {

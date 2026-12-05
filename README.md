@@ -12,6 +12,8 @@ Use **N** para nova tarefa, **/** para buscar, **Enter** para adicionar pela cri
 
 No celular, a lista usa linhas compactas com ações sempre visíveis, os diálogos abrem de baixo, o editor ocupa a tela e o quadro rola coluna a coluna.
 
+O movimento responde ao que você faz: ao concluir, o círculo se preenche e a tarefa desliza para fora do grupo; ao trocar de visão, ordenar, abrir um grupo ou mover um cartão no quadro, as tarefas deslizam até o novo lugar; a marca de uma tarefa nova cai no dia certo da faixa; os chips da criação rápida entram enquanto você digita; e o anel do Pomodoro se fecha com o tempo. As transições usam a View Transitions API do navegador (sem biblioteca) e ficam desligadas com "reduzir movimento".
+
 ### Organização do frontend
 
 - `src/components/agenda/`: tela principal (`Agenda.jsx`), barra lateral, faixa da semana e painel de resumo.

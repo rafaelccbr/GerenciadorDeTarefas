@@ -11,6 +11,8 @@ const modos = {
 };
 
 const segundosModo = id => modos[id].minutos * 60;
+const RAIO = 62;
+const CIRCUNFERENCIA = 2 * Math.PI * RAIO;
 const restante = fim => Math.max(0, Math.ceil((fim - Date.now()) / 1000));
 
 export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
@@ -21,6 +23,8 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
   // No celular o relógio começa como barra compacta para não cobrir a lista; um toque expande.
   const [minimizado, setMinimizado] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [ciclos, setCiclos] = useState(0);
+  // Conta os fins de ciclo; a chave do anel muda e a animação de pulso toca uma vez.
+  const [fins, setFins] = useState(0);
   const { tituloLimpo } = detalhesTarefa(tarefaAtiva);
   const rodando = fim !== null;
 
@@ -35,6 +39,7 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
       terminou = true;
       setFim(null);
       if (modo === 'foco') setCiclos(atual => atual + 1);
+      setFins(atual => atual + 1);
       tocarSomAlerta('pomodoro');
       notificar(modo === 'foco' ? 'Sessão de foco concluída' : 'Pausa concluída', tituloLimpo);
     }
@@ -109,8 +114,16 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
         ))}
       </div>
       <div className="focus-clock">
-        <span className="focus-time" role="timer">{tempo}</span>
-        <progress aria-label="Tempo decorrido" max={total} value={Math.max(0, total - segundos)} />
+        <div className="focus-ring" key={fins} data-fim={fins > 0 && !rodando && segundos === 0 ? true : undefined}>
+          {/* O anel se fecha conforme o tempo passa. A barra <progress> continua para leitores de tela. */}
+          <svg viewBox="0 0 140 140" aria-hidden="true">
+            <circle className="focus-ring-track" cx="70" cy="70" r={RAIO} />
+            <circle className="focus-ring-value" cx="70" cy="70" r={RAIO} strokeDasharray={CIRCUNFERENCIA}
+              strokeDashoffset={CIRCUNFERENCIA * (segundos / (total || 1))} />
+          </svg>
+          <span className="focus-time" role="timer">{tempo}</span>
+        </div>
+        <progress className="sr-only" aria-label="Tempo decorrido" max={total} value={Math.max(0, total - segundos)} />
         {ciclos > 0 && <span className="focus-cycles">{ciclos} {ciclos === 1 ? 'ciclo concluído' : 'ciclos concluídos'}</span>}
       </div>
       <div className="focus-actions">

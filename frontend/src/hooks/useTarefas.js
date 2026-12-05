@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listarTarefasApi } from '../services/api.js';
+import { comTransicao } from '../utils/transicao.js';
 
 function reconciliar(atuais, alteradas) {
   const updates = new Map(alteradas.map(tarefa => [tarefa.id, tarefa]));
@@ -69,8 +70,9 @@ export function useTarefas() {
       const resposta = await operacao();
       const alteradas = [resposta.proxima, resposta.tarefa].filter(Boolean);
       registrarMudanca(alteradas.length ? alteradas.map(tarefa => tarefa.id) : [id]);
-      if (alteradas.length) setTarefas(atuais => reconciliar(atuais, alteradas));
-      else if (typeof id === 'number') setTarefas(atuais => atuais.filter(tarefa => tarefa.id !== id));
+      // A gravação confirmada entra com animação: a tarefa desliza até o novo lugar, entra ou sai da lista.
+      if (alteradas.length) comTransicao(() => setTarefas(atuais => reconciliar(atuais, alteradas)));
+      else if (typeof id === 'number') comTransicao(() => setTarefas(atuais => atuais.filter(tarefa => tarefa.id !== id)));
       if (mensagem) setAviso({ texto: mensagem });
       return resposta;
     } catch (error) {

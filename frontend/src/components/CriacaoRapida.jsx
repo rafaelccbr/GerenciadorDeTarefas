@@ -9,14 +9,15 @@ export function LeituraTarefa({ dados, prazo, hoje, manual = false }) {
   const { curto } = rotuloPrazo(prazo, '', hoje);
   return (
     <ul className="parse-chips" aria-label="O que foi entendido">
-      <li data-tipo="prazo" data-padrao={!dados.expressao && !manual}>
+      {/* A chave muda com a data entendida: o chip entra de novo e mostra que a leitura mudou. */}
+      <li key={`prazo-${curto}`} data-tipo="prazo" data-padrao={!dados.expressao && !manual}>
         <CalendarDays size={13} aria-hidden="true" />
         <span className="sr-only">Prazo: </span>{curto === 'Hoje' ? 'Hoje' : curto}
         {dados.expressao && !manual && <small>“{dados.expressao.trim()}”</small>}
       </li>
-      {dados.hora && <li data-tipo="hora"><Clock3 size={13} aria-hidden="true" /><span className="sr-only">Horário: </span>{dados.hora}</li>}
-      {dados.tags.map(tag => <li key={tag} data-tipo="tag"><Hash size={13} aria-hidden="true" /><span className="sr-only">Tag: </span>{tag}</li>)}
-      {dados.prioridade !== 'p4' && <li data-tipo="prioridade" data-priority={dados.prioridade}>
+      {dados.hora && <li key="hora" data-tipo="hora"><Clock3 size={13} aria-hidden="true" /><span className="sr-only">Horário: </span>{dados.hora}</li>}
+      {dados.tags.map((tag, indice) => <li key={`tag-${indice}`} data-tipo="tag"><Hash size={13} aria-hidden="true" /><span className="sr-only">Tag: </span>{tag}</li>)}
+      {dados.prioridade !== 'p4' && <li key={`prioridade-${dados.prioridade}`} data-tipo="prioridade" data-priority={dados.prioridade}>
         <Flag size={13} aria-hidden="true" /><span className="sr-only">Prioridade: </span>{dados.prioridade.toUpperCase()}
       </li>}
     </ul>

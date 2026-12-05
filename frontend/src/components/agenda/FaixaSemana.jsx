@@ -7,7 +7,8 @@ function Marcas({ quantidade }) {
   const visiveis = Math.min(quantidade, MAX_MARCAS);
   return (
     <span className="week-ticks" aria-hidden="true">
-      {Array.from({ length: visiveis }, (_, i) => <i key={i} />)}
+      {/* Cada marca nova cai no dia ao ser criada; na primeira carga, caem em sequência. */}
+      {Array.from({ length: visiveis }, (_, i) => <i key={i} style={{ '--i': i }} />)}
       {quantidade > MAX_MARCAS && <small>+{quantidade - MAX_MARCAS}</small>}
     </span>
   );

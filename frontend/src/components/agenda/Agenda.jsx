@@ -7,6 +7,7 @@ import {
   agruparTarefas, deslocarDia, detalhesTarefa, filtrarAgenda, fmtCabecalho, normalizarOrdenacao, ORDENACOES, ordenarTarefas, resumirAgenda, resumoAtencao,
 } from '../../utils/agenda.js';
 import { dataLocalIso } from '../../utils/datas.js';
+import { aguardarTransicao, comTransicao } from '../../utils/transicao.js';
 import { verificarPrazoInteligente } from '../../utils/tarefaParser.js';
 import { ConfirmarExclusao } from '../ConfirmarExclusao.jsx';
 import { CriacaoRapida } from '../CriacaoRapida.jsx';
@@ -88,8 +89,11 @@ export function Agenda({ usuario, aoDeslogar, aoAbrirConta }) {
   const foco = porId.get(focoId);
 
   const escolherVisao = useCallback(nova => {
-    setVisao(nova);
-    setAlternados(new Set());
+    // Ao trocar de visão, as tarefas que continuam visíveis deslizam até o novo lugar e as outras entram ou saem.
+    comTransicao(() => {
+      setVisao(nova);
+      setAlternados(new Set());
+    }, 'visao');
     setGaveta(false);
     if (VISOES_SALVAS.has(nova)) localStorage.setItem('gerenciador_visao', nova);
   }, []);
@@ -98,11 +102,11 @@ export function Agenda({ usuario, aoDeslogar, aoAbrirConta }) {
   const fecharConfirmacao = useCallback(() => setConfirmacao(null), []);
   const fecharEstatisticas = useCallback(() => setEstatisticas(false), []);
   const fecharFoco = useCallback(() => setFocoId(null), []);
-  const alternarGrupo = useCallback(id => setAlternados(atual => {
+  const alternarGrupo = useCallback(id => comTransicao(() => setAlternados(atual => {
     const proximo = new Set(atual);
     if (!proximo.delete(id)) proximo.add(id);
     return proximo;
-  }), []);
+  }), 'grupo'), []);
 
   const { mover, alternarEtapa, mudarPrazo, soltar } = ops;
   // Concluir, iniciar ou excluir tira a linha do lugar. O foco segue para a vizinha, para quem usa teclado não voltar ao topo.
@@ -111,6 +115,7 @@ export function Agenda({ usuario, aoDeslogar, aoAbrirConta }) {
     const vizinha = linha && (linha.nextElementSibling ?? linha.previousElementSibling);
     const destino = vizinha?.querySelector('.task-check, .task-title') ?? document.getElementById('quick-add');
     const resultado = await operacao(tarefa, ...resto);
+    await aguardarTransicao();
     // Espera o React aplicar a mudança no DOM antes de ver se a linha ainda existe.
     await new Promise(pronto => requestAnimationFrame(() => setTimeout(pronto, 0)));
     if (linha && !linha.isConnected && destino?.isConnected) destino.focus();
@@ -305,7 +310,7 @@ export function Agenda({ usuario, aoDeslogar, aoAbrirConta }) {
             <div className="segmented" role="group" aria-label="Visualização">
               {[['tabela', 'Lista', LayoutList], ['kanban', 'Quadro', Kanban]].map(([id, nome, Icone]) => (
                 <button type="button" key={id} aria-pressed={modo === id} onClick={() => {
-                  setModo(id);
+                  if (modo !== id) comTransicao(() => setModo(id), 'modo');
                   localStorage.setItem('gerenciador_modo_visualizacao', id);
                 }}><Icone size={15} aria-hidden="true" />{nome}</button>
               ))}
@@ -315,7 +320,7 @@ export function Agenda({ usuario, aoDeslogar, aoAbrirConta }) {
               conteudo={<><ArrowDownUp size={15} aria-hidden="true" /><span className="sort-label">Ordenar:</span> {ORDENACOES.find(([id]) => id === ordenacao)[1]}</>}
               itens={ORDENACOES.map(([id, rotulo]) => ({
                 id, rotulo, marcado: ordenacao === id, aoSelecionar: () => {
-                  setOrdenacao(id);
+                  comTransicao(() => setOrdenacao(id), 'ordem');
                   localStorage.setItem('gerenciador_ordenacao', id);
                 },
               }))} />
