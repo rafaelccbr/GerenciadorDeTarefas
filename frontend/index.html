@@ -2,21 +2,24 @@
 <html lang="pt-BR">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
-    
-    <!-- Título da Aba do Navegador -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>Organizador de Tarefas</title>
-    
-    <!-- Metadados de Busca e Compartilhamento -->
-    <meta name="description" content="Organize tarefas, acompanhe seus prazos no Kanban e encontre tempo para focar com o Pomodoro." />
-    <meta name="theme-color" content="#f7fafc" />
-
-    <!-- Open Graph (Compartilhamento no WhatsApp, Discord, Redes Sociais) -->
+    <meta name="description" content="Agenda pessoal com criação rápida em português, lista por prazo, quadro por status e Pomodoro." />
+    <meta name="theme-color" content="#ffffff" />
     <meta property="og:title" content="Organizador de Tarefas" />
-    <meta property="og:description" content="Gerencie suas tarefas e rotina com facilidade, segurança e alta produtividade." />
+    <meta property="og:description" content="Escreva a tarefa do seu jeito: a agenda entende prazo, horário, tag e prioridade." />
     <meta property="og:type" content="website" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="preload" href="/fonts/plus-jakarta-sans.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // Aplica o tema salvo antes da primeira pintura, sem esperar o React.
+      try {
+        var t = localStorage.getItem('app_tema');
+        var escuro = t === 'dark' || (t !== 'light' && t !== 'violeta' && matchMedia('(prefers-color-scheme: dark)').matches);
+        document.documentElement.classList.add(escuro ? 'theme-dark' : 'theme-light');
+        if (escuro) document.querySelector('meta[name="theme-color"]').setAttribute('content', '#17141c');
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

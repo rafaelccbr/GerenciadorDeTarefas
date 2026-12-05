@@ -1,11 +1,10 @@
 import { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { obterSessao, salvarSessao, limparSessao, sessaoAtualApi, logoutApi } from './services/api.js';
 import { ThemeProvider } from './context/ThemeContext.jsx';
-import { SeletorTema } from './components/SeletorTema.jsx';
 import { Login } from './components/Login.jsx';
 
 const Cadastro = lazy(() => import('./components/Cadastro.jsx').then(m => ({ default: m.Cadastro })));
-const ListaTarefas = lazy(() => import('./components/ListaTarefas.jsx').then(m => ({ default: m.ListaTarefas })));
+const Agenda = lazy(() => import('./components/agenda/Agenda.jsx').then(m => ({ default: m.Agenda })));
 const ModalSucesso = lazy(() => import('./components/ModalSucesso.jsx').then(m => ({ default: m.ModalSucesso })));
 const ModalTermos = lazy(() => import('./components/ModalTermos.jsx').then(m => ({ default: m.ModalTermos })));
 const ModalRecuperarSenha = lazy(() => import('./components/ModalRecuperarSenha.jsx').then(m => ({ default: m.ModalRecuperarSenha })));
@@ -81,13 +80,12 @@ function AppConteudo() {
   }
 
   return (
-    <main className="app-root">
-      {!usuario && <div className="auth-theme"><SeletorTema mostrarTexto={false} /></div>}
-      {erro && <div role="alert" className="agenda-notice" data-error="true">
-        <p>{erro}</p><button type="button" className="subtle-button" onClick={() => setErro('')}>Fechar</button>
+    <div className="app-root">
+      {erro && <div role="alert" className="toast" data-error="true">
+        <p>{erro}</p><button type="button" className="text-button" onClick={() => setErro('')}>Fechar</button>
       </div>}
-      <Suspense fallback={<div className="p-8 text-(--muted)" role="status">Carregando seu espaço…</div>}>
-        {usuario ? <ListaTarefas usuario={usuario} aoDeslogar={sair} aoAbrirConta={() => setConta(true)} />
+      <Suspense fallback={<div className="app-loading" role="status">Carregando sua agenda…</div>}>
+        {usuario ? <Agenda usuario={usuario} aoDeslogar={sair} aoAbrirConta={() => setConta(true)} />
           : cadastro ? <Cadastro aoVoltarParaLogin={() => setCadastro(false)}
             aoAbrirTermos={callback => setConfirmarTermos(() => callback)} aoCadastroSucesso={setEmailCadastrado} />
             : <Login aoIrParaCadastro={verificacao => {
@@ -109,7 +107,7 @@ function AppConteudo() {
           setUsuario(dados);
         }} aoExcluirConta={encerrar} aoFechar={() => setConta(false)} />}
       </Suspense>
-    </main>
+    </div>
   );
 }
 

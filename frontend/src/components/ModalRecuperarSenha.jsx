@@ -1,14 +1,12 @@
 import { useState } from 'react';
-import { X } from 'lucide-react';
-import { useDialogShortcuts } from '../hooks/useDialogShortcuts.js';
 import { recuperarSenhaApi } from '../services/api.js';
+import { Dialogo } from './ui/Dialogo.jsx';
 
 export function ModalRecuperarSenha({ aoFechar }) {
   const [email, setEmail] = useState('');
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState('');
   const [enviado, setEnviado] = useState(false);
-  const ref = useDialogShortcuts(aoFechar);
 
   async function enviar(event) {
     event.preventDefault();
@@ -26,29 +24,21 @@ export function ModalRecuperarSenha({ aoFechar }) {
   }
 
   return (
-    <div className="dialog-overlay">
-      <section className="dialog-surface account-dialog" ref={ref} role="dialog" aria-modal="true" aria-labelledby="recuperar-titulo">
-        <header className="dialog-heading">
-          <h2 id="recuperar-titulo">Recuperar senha</h2>
-          <button type="button" className="icon-action" aria-label="Fechar diálogo" onClick={aoFechar}><X size={19} /></button>
-        </header>
-        <div className="account-scroll">
-          {enviado ? <>
-            <p className="form-success" role="status">Se houver uma conta com esse e-mail, você receberá um link para redefinir a senha.</p>
-            <div className="dialog-actions mt-3"><button type="button" className="ui-button ui-primary" onClick={aoFechar}>Voltar ao login</button></div>
-          </> : <form className="account-form" onSubmit={enviar} aria-busy={salvando}>
-            <p className="account-caption">Informe o e-mail cadastrado para receber um link de redefinição.</p>
-            {erro && <p className="form-error" role="alert">{erro}</p>}
-            <div className="field"><label htmlFor="recuperar-email">E-mail</label>
-              <input id="recuperar-email" data-initial-focus type="email" autoComplete="email" required
-                value={email} onChange={event => setEmail(event.target.value)} /></div>
-            <div className="dialog-actions">
-              <button type="button" className="ui-button" onClick={aoFechar}>Cancelar</button>
-              <button className="ui-button ui-primary" disabled={salvando}>{salvando ? 'Enviando…' : 'Enviar link'}</button>
-            </div>
-          </form>}
+    <Dialogo id="recuperar" titulo="Recuperar senha" className="account-dialog" aoFechar={aoFechar} bloqueado={salvando}>
+      {enviado ? <>
+        <p className="form-message" data-tipo="sucesso" role="status">Se houver uma conta com {email.trim()}, você receberá um link para criar uma nova senha.</p>
+        <div className="form-actions"><button type="button" className="button button-primary" onClick={aoFechar}>Voltar ao login</button></div>
+      </> : <form className="account-form" onSubmit={enviar} aria-busy={salvando}>
+        <p className="field-help">Informe o e-mail da sua conta. Enviaremos um link para criar uma nova senha.</p>
+        {erro && <p className="form-message" data-tipo="erro" role="alert">{erro}</p>}
+        <div className="field"><label htmlFor="recuperar-email">E-mail</label>
+          <input id="recuperar-email" data-initial-focus type="email" autoComplete="email" required
+            value={email} onChange={event => setEmail(event.target.value)} /></div>
+        <div className="form-actions">
+          <button type="button" className="button" onClick={aoFechar} disabled={salvando}>Cancelar</button>
+          <button className="button button-primary" disabled={salvando}>{salvando ? 'Enviando…' : 'Enviar link'}</button>
         </div>
-      </section>
-    </div>
+      </form>}
+    </Dialogo>
   );
 }

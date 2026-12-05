@@ -1,5 +1,66 @@
 # Revisão da interface e migração
 
+## Redesign de dezembro de 2026
+
+A tela principal foi reorganizada em torno da pergunta "o que preciso fazer agora?". Ela abre em **Hoje**, agrupa as tarefas por horizonte de prazo e mostra uma faixa com os próximos sete dias, em que cada marca é uma tarefa aberta naquele dia. A criação rápida mostra em chips o que entendeu do texto (prazo, horário, tag e prioridade) antes de salvar, e a mesma demonstração aparece na tela de entrada.
+
+### Regras de cor e de prazo
+
+- O violeta da marca fica na ação principal, no dia de hoje, na seleção, no foco e no progresso.
+- Vermelho indica só atraso (prazo em dia anterior) e exclusão. Âmbar indica uma tarefa de hoje cujo horário já passou; ela continua no grupo Hoje. Verde indica conclusão.
+- A prioridade tem escala própria: P1 laranja, P2 azul, P3 verde-azulado e P4 ("Sem prioridade") neutra.
+- Cabeçalho, grupos, faixa da semana, barra lateral e estatísticas usam a mesma regra de atraso. As contagens laterais e o subtítulo contam tarefas abertas e mostram as concluídas à parte.
+
+### Estrutura
+
+- O Tailwind foi substituído por um sistema de design em CSS (`frontend/src/styles/`): `tokens.css` (temas claro e escuro), `base.css`, `controls.css`, `dialogs.css`, `auth.css` e `agenda.css`. Saíram `tailwindcss`, `@tailwindcss/vite` e `xlsx`, que não eram usados; os relatórios continuam com `xlsx-js-style`, carregado só ao exportar.
+- `ListaTarefas.jsx` foi dividido em `components/agenda/` (tela, barra lateral, faixa da semana e resumo), `hooks/useOperacoesAgenda.js` (operações) e `utils/agenda.js` (filtros, grupos, ordenação e contagens).
+- Os diálogos usam `components/ui/Dialogo.jsx` (centro, folha lateral, gaveta e alerta) e os menus usam `components/ui/Menu.jsx`, com teclado e papéis ARIA de menu. Clicar fora fecha só os diálogos sem formulário.
+- A redefinição de senha passou a exigir as mesmas regras do cadastro.
+
+### Comportamento novo
+
+- O menu de cada tarefa ganhou "Mover para hoje" (atrasadas) e "Adiar para amanhã". O quadro e as exportações seguem a ordenação escolhida.
+- A etapa marcada aparece na hora e volta ao valor salvo se o servidor recusar.
+- Ao concluir, iniciar ou excluir, o foco vai para a tarefa vizinha.
+- No celular, a busca fica atrás de um ícone na barra superior, as ações das linhas ficam sempre visíveis, o alvo de concluir tem 44 px, o Pomodoro começa minimizado e os atalhos de teclado não aparecem.
+- Os avisos são anunciados por uma região viva fixa. Um erro de carga aparece uma vez só, na área da lista, com "Tentar novamente".
+
+### Validação local
+
+Feita com Playwright (`playwright-core` no Edge) e axe-core 4.14.1, com contas temporárias excluídas ao final. Os roteiros e as evidências ficam em `.taste-skill/redesign-2026-12/`, ignorado pelo Git.
+
+- Capturas em 375, 390, 768, 1024, 1440, 1920 e 2560 px, nos temas claro e escuro, além de diálogos, gaveta, quadro, cadastro e estados vazios. Não houve transbordo horizontal, erro de console nem violação do axe (WCAG 2.2 A/AA) nos estados auditados.
+- O teste funcional pela interface passou nos 21 passos:
+  - entrada;
+  - criação rápida com data, hora, tag e prioridade;
+  - persistência após recarga;
+  - edição com Ctrl+Enter;
+  - conflito 409 sem sobrescrever a outra aba;
+  - recorrência;
+  - prazo pelo menu;
+  - foco após concluir;
+  - validação de data vazia;
+  - busca no celular;
+  - etapas;
+  - quadro;
+  - backup, exclusão e reimportação;
+  - Excel e PDF;
+  - teclado;
+  - tema;
+  - falha de rede com nova tentativa;
+  - saída.
+- O lint passou sem avisos e os 8 testes do backend passaram.
+
+| Medida (build de produção, gzip) | Antes | Depois |
+| --- | ---: | ---: |
+| JS inicial (`index`) | 64,1 KB | 63,2 KB |
+| CSS | 10,5 KB | 9,9 KB |
+| Nós no DOM do painel (mesmos dados) | 573 | 498 |
+| CLS no painel a 1440 px | 0,0173 | 0,0068 |
+
+Os tempos de FCP e LCP locais ficaram entre 40 e 80 ms nas duas versões. São uma única execução em servidor local e não servem para comparar.
+
 ## Revisão com o tema Roxo perfeito
 
 A agenda usa o tema [Roxo perfeito, do TweakCN](https://tweakcn.com/r/themes/cmx84b22o000004l96y9t8cx5) e a fonte Plus Jakarta Sans hospedada junto da aplicação. O fundo claro mantém as tarefas em primeiro plano. O noturno usa superfícies quase pretas e reserva o roxo para foco, seleções e ações principais. Os botões destrutivos usam um par próprio de cores com maior contraste.

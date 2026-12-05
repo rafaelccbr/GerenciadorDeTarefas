@@ -1,12 +1,28 @@
 import { useState } from 'react';
 import { Plus, Trash2, X } from 'lucide-react';
-import { useDialogShortcuts } from '../hooks/useDialogShortcuts.js';
 import { statusTarefa } from '../utils/agenda.js';
 import { dataLocalIso } from '../utils/datas.js';
 import { montarTarefaNome, parseTarefaNome, PRIORIDADES, RECORRENCIA_OPCOES, TAGS_SUGERIDAS } from '../utils/tarefaParser.js';
 import { Tecla } from './Tecla.jsx';
+import { Dialogo } from './ui/Dialogo.jsx';
 
-export function ModalTarefa({ tarefaParaEditar, statusInicial, aoSalvar, aoFechar }) {
+function Segmentos({ legenda, nome, valor, opcoes, aoMudar }) {
+  return (
+    <fieldset className="field">
+      <legend>{legenda}</legend>
+      <div className="choice-group">
+        {opcoes.map(([id, rotulo, dica]) => (
+          <label key={id} className="choice" data-valor={id}>
+            <input type="radio" name={nome} value={id} checked={valor === id} onChange={() => aoMudar(id)} />
+            <span>{rotulo}{dica && <small>{dica}</small>}</span>
+          </label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+export function ModalTarefa({ tarefaParaEditar, statusInicial, aoSalvar, aoFechar, aoExcluir }) {
   const [campos, setCampos] = useState(() => {
     const dados = parseTarefaNome(tarefaParaEditar?.nome);
     const hoje = dataLocalIso();
@@ -21,7 +37,6 @@ export function ModalTarefa({ tarefaParaEditar, statusInicial, aoSalvar, aoFecha
   const [etapaNova, setEtapaNova] = useState('');
   const [erro, setErro] = useState('');
   const [salvando, setSalvando] = useState(false);
-  const dialogRef = useDialogShortcuts(() => { if (!salvando) aoFechar(); });
   const atualizar = (campo, valor) => setCampos(atual => ({ ...atual, [campo]: valor }));
   const totalFeitas = campos.subtarefas.filter(etapa => etapa.feito).length;
 
@@ -60,11 +75,18 @@ export function ModalTarefa({ tarefaParaEditar, statusInicial, aoSalvar, aoFecha
     if (salvando) return;
     setErro('');
     if (!campos.titulo.trim()) {
-      setErro('Informe um título para a tarefa.');
+      setErro('Escreva um título para a tarefa.');
+      document.getElementById('tarefa-titulo')?.focus();
+      return;
+    }
+    if (!campos.data_come || !campos.data_termi) {
+      setErro(!campos.data_termi ? 'Escolha a data do prazo.' : 'Escolha a data de início.');
+      document.getElementById(!campos.data_termi ? 'tarefa-prazo' : 'tarefa-inicio')?.focus();
       return;
     }
     if (campos.data_come > campos.data_termi) {
-      setErro('O prazo não pode ser anterior à data de início.');
+      setErro('O prazo não pode ser anterior à data de início. Ajuste uma das duas datas.');
+      document.getElementById('tarefa-prazo')?.focus();
       return;
     }
     setSalvando(true);
@@ -83,95 +105,100 @@ export function ModalTarefa({ tarefaParaEditar, statusInicial, aoSalvar, aoFecha
     }
   }
 
+  const prioridades = Object.values(PRIORIDADES).map(item => [item.id, item.rotulo, item.nome]);
   return (
-    <div className="dialog-overlay">
-      <section className="dialog-surface task-editor" ref={dialogRef} role="dialog" aria-modal="true" aria-labelledby="titulo-editor">
-        <header className="dialog-heading">
-          <h2 id="titulo-editor">{tarefaParaEditar ? 'Editar tarefa' : 'Nova tarefa'}</h2>
-          <button type="button" className="icon-action" aria-label="Fechar diálogo" aria-keyshortcuts="Escape"
-            disabled={salvando} onClick={aoFechar}><X size={19} /></button>
-        </header>
-        <form onSubmit={salvar} onKeyDownCapture={event => {
-          if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
-            event.preventDefault();
-            event.currentTarget.requestSubmit();
-          }
-        }}>
-          <div className="task-editor-content">
-            {erro && <p className="form-error" role="alert">{erro}</p>}
-            <div className="field">
-              <label htmlFor="tarefa-titulo">Título</label>
-              <input id="tarefa-titulo" data-initial-focus value={campos.titulo} required
-                onChange={event => atualizar('titulo', event.target.value)} placeholder="O que precisa ser feito?" />
-            </div>
-            <div className="editor-grid">
-              <div className="field"><label htmlFor="tarefa-inicio">Início</label>
-                <input id="tarefa-inicio" type="date" required value={campos.data_come} onChange={event => atualizar('data_come', event.target.value)} /></div>
-              <div className="field"><label htmlFor="tarefa-prazo">Prazo</label>
-                <input id="tarefa-prazo" type="date" required value={campos.data_termi} onChange={event => atualizar('data_termi', event.target.value)} /></div>
-              <div className="field"><label htmlFor="tarefa-hora">Horário</label>
-                <input id="tarefa-hora" type="time" value={campos.hora} onChange={event => atualizar('hora', event.target.value)} /></div>
-              <div className="field"><label htmlFor="tarefa-status">Status</label>
-                <select id="tarefa-status" value={campos.status} onChange={event => atualizar('status', event.target.value)}>
-                  {Object.entries(statusTarefa).map(([valor, rotulo]) => <option key={valor} value={valor}>{rotulo}</option>)}
-                </select></div>
-              <div className="field"><label htmlFor="tarefa-prioridade">Prioridade</label>
-                <select id="tarefa-prioridade" value={campos.prioridade} onChange={event => atualizar('prioridade', event.target.value)}>
-                  {Object.values(PRIORIDADES).map(item => <option key={item.id} value={item.id}>{item.rotulo} · {item.nome}</option>)}
-                </select></div>
-              <div className="field"><label htmlFor="tarefa-recorrencia">Recorrência</label>
-                <select id="tarefa-recorrencia" value={campos.recorrencia} onChange={event => atualizar('recorrencia', event.target.value)}>
-                  {RECORRENCIA_OPCOES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
-                </select></div>
-            </div>
+    <Dialogo id="editor" titulo={tarefaParaEditar ? 'Editar tarefa' : 'Nova tarefa'} variante="folha" className="task-editor"
+      aoFechar={aoFechar} bloqueado={salvando}>
+      <form className="dialog-form" onSubmit={salvar} noValidate onKeyDownCapture={event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !event.nativeEvent.isComposing) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
+      }}>
+        <div className="dialog-scroll editor-content">
+          {erro && <p className="form-message" data-tipo="erro" role="alert">{erro}</p>}
+          <div className="field">
+            <label htmlFor="tarefa-titulo">Título</label>
+            <input id="tarefa-titulo" className="editor-title" data-initial-focus value={campos.titulo} required
+              aria-invalid={erro.startsWith('Escreva') || undefined}
+              onChange={event => atualizar('titulo', event.target.value)} placeholder="O que precisa ser feito?" />
+          </div>
 
-            <div className="field editor-divider">
-              <label htmlFor="tarefa-tag">Tags</label>
-              <div className="editor-inline">
-                <input id="tarefa-tag" placeholder="Adicionar tag" value={tagNova}
-                  onChange={event => setTagNova(event.target.value)} onKeyDown={event => acaoEnter(event, incluirTag)} />
-                <button type="button" className="ui-button" onClick={incluirTag} aria-label="Adicionar tag"><Plus size={17} /></button>
-              </div>
-              <div className="editor-tags">
-                {[...new Set([...campos.tags, ...TAGS_SUGERIDAS])].map(tag => (
-                  <button type="button" key={tag} className="task-tag" aria-pressed={campos.tags.includes(tag)}
-                    onClick={() => alternarTag(tag)}>#{tag}{campos.tags.includes(tag) && <X size={12} aria-hidden="true" />}</button>
-                ))}
-              </div>
-            </div>
+          <Segmentos legenda="Status" nome="tarefa-status" valor={campos.status} aoMudar={valor => atualizar('status', valor)}
+            opcoes={Object.entries(statusTarefa).map(([id, rotulo]) => [id, rotulo])} />
 
-            <div className="field editor-divider">
-              <label htmlFor="tarefa-etapa">Checklist {campos.subtarefas.length > 0 && <span>· {totalFeitas}/{campos.subtarefas.length}</span>}</label>
+          <div className="editor-grid">
+            <div className="field"><label htmlFor="tarefa-inicio">Início</label>
+              <input id="tarefa-inicio" type="date" required value={campos.data_come}
+                aria-invalid={erro === 'Escolha a data de início.' || undefined} onChange={event => atualizar('data_come', event.target.value)} /></div>
+            <div className="field"><label htmlFor="tarefa-prazo">Prazo</label>
+              <input id="tarefa-prazo" type="date" required value={campos.data_termi}
+                aria-invalid={erro.startsWith('O prazo') || erro === 'Escolha a data do prazo.' || undefined} onChange={event => atualizar('data_termi', event.target.value)} /></div>
+            <div className="field"><label htmlFor="tarefa-hora">Horário <span className="field-hint">opcional</span></label>
+              <input id="tarefa-hora" type="time" value={campos.hora} onChange={event => atualizar('hora', event.target.value)} /></div>
+            <div className="field"><label htmlFor="tarefa-recorrencia">Repetir</label>
+              <select id="tarefa-recorrencia" value={campos.recorrencia} onChange={event => atualizar('recorrencia', event.target.value)}>
+                {RECORRENCIA_OPCOES.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
+              </select></div>
+          </div>
+
+          <Segmentos legenda="Prioridade" nome="tarefa-prioridade" valor={campos.prioridade} aoMudar={valor => atualizar('prioridade', valor)}
+            opcoes={prioridades} />
+
+          <fieldset className="field editor-section">
+            <legend>Etapas {campos.subtarefas.length > 0 && <span className="field-hint num">{totalFeitas} de {campos.subtarefas.length}</span>}</legend>
+            {campos.subtarefas.length > 0 && <ul className="editor-steps">
               {campos.subtarefas.map((etapa, index) => (
-                <div className="editor-inline editor-step" key={index}>
-                  <input type="checkbox" checked={etapa.feito} aria-label={`Concluir etapa ${index + 1}`}
+                <li key={index}>
+                  <input type="checkbox" checked={etapa.feito} aria-label={`Etapa ${index + 1} concluída`}
                     onChange={event => editarEtapa(index, { feito: event.target.checked })} />
                   <input aria-label={`Texto da etapa ${index + 1}`} value={etapa.texto}
                     onChange={event => editarEtapa(index, { texto: event.target.value })} />
-                  <button type="button" className="icon-action destructive-action" aria-label={`Remover etapa ${index + 1}`}
-                    onClick={() => atualizar('subtarefas', campos.subtarefas.filter((_, posicao) => posicao !== index))}><Trash2 size={16} /></button>
-                </div>
+                  <button type="button" className="icon-button" aria-label={`Remover etapa ${index + 1}`} title="Remover etapa"
+                    onClick={() => atualizar('subtarefas', campos.subtarefas.filter((_, posicao) => posicao !== index))}><X size={15} aria-hidden="true" /></button>
+                </li>
               ))}
-              <div className="editor-inline">
-                <input id="tarefa-etapa" placeholder="Adicionar etapa" value={etapaNova}
-                  onChange={event => setEtapaNova(event.target.value)} onKeyDown={event => acaoEnter(event, incluirEtapa)} />
-                <button type="button" className="ui-button" onClick={incluirEtapa} aria-label="Adicionar etapa"><Plus size={17} /></button>
-              </div>
+            </ul>}
+            <div className="inline-add">
+              <label className="sr-only" htmlFor="tarefa-etapa">Nova etapa</label>
+              <input id="tarefa-etapa" placeholder="Nova etapa" value={etapaNova}
+                onChange={event => setEtapaNova(event.target.value)} onKeyDown={event => acaoEnter(event, incluirEtapa)} />
+              <button type="button" className="button" onClick={incluirEtapa} disabled={!etapaNova.trim()}><Plus size={15} aria-hidden="true" />Adicionar</button>
             </div>
+          </fieldset>
 
-            <div className="field editor-divider">
-              <label htmlFor="tarefa-notas">Notas e links</label>
-              <textarea id="tarefa-notas" rows={3} value={campos.notas} onChange={event => atualizar('notas', event.target.value)} />
+          <fieldset className="field editor-section">
+            <legend>Tags</legend>
+            <div className="tag-picker">
+              {[...new Set([...campos.tags, ...TAGS_SUGERIDAS])].map(tag => (
+                <button type="button" key={tag} className="tag-toggle" aria-pressed={campos.tags.includes(tag)}
+                  onClick={() => alternarTag(tag)}>#{tag}</button>
+              ))}
             </div>
+            <div className="inline-add">
+              <label className="sr-only" htmlFor="tarefa-tag">Nova tag</label>
+              <input id="tarefa-tag" placeholder="Criar tag" value={tagNova}
+                onChange={event => setTagNova(event.target.value)} onKeyDown={event => acaoEnter(event, incluirTag)} />
+              <button type="button" className="button" onClick={incluirTag} disabled={!tagNova.trim()}><Plus size={15} aria-hidden="true" />Criar</button>
+            </div>
+          </fieldset>
+
+          <div className="field editor-section">
+            <label htmlFor="tarefa-notas">Notas e links</label>
+            <textarea id="tarefa-notas" rows={4} value={campos.notas} placeholder="Links aparecem como atalhos na lista."
+              onChange={event => atualizar('notas', event.target.value)} />
           </div>
-          <footer className="dialog-actions task-editor-actions">
-            <button type="button" className="ui-button" disabled={salvando} onClick={aoFechar}>Cancelar</button>
-            <button className="ui-button ui-primary primary-button" disabled={salvando} aria-keyshortcuts="Control+Enter Meta+Enter">
-              {salvando ? 'Salvando…' : 'Salvar tarefa'}<Tecla>Ctrl↵</Tecla>
-            </button>
-          </footer>
-        </form>
-      </section>
-    </div>
+        </div>
+        <footer className="dialog-footer">
+          {aoExcluir && <button type="button" className="button button-danger-quiet footer-start" disabled={salvando} onClick={aoExcluir}>
+            <Trash2 size={15} aria-hidden="true" />Excluir
+          </button>}
+          <button type="button" className="button" disabled={salvando} onClick={aoFechar}>Cancelar</button>
+          <button className="button button-primary" disabled={salvando} aria-keyshortcuts="Control+Enter Meta+Enter">
+            {salvando ? 'Salvando…' : 'Salvar tarefa'}<Tecla>Ctrl ↵</Tecla>
+          </button>
+        </footer>
+      </form>
+    </Dialogo>
   );
 }

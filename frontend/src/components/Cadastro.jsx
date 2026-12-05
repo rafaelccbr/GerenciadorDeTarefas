@@ -2,8 +2,8 @@ import { useState } from 'react';
 import { ArrowLeft, Check } from 'lucide-react';
 import { cadastroApi } from '../services/api.js';
 import { erroSenha, requisitosSenha } from '../utils/senha.js';
-import { Marca } from './Marca.jsx';
 import { CampoSenha } from './CampoSenha.jsx';
+import { AuthShell } from './Login.jsx';
 
 export function Cadastro({ aoVoltarParaLogin, aoAbrirTermos, aoCadastroSucesso }) {
   const [nome, setNome] = useState('');
@@ -19,7 +19,7 @@ export function Cadastro({ aoVoltarParaLogin, aoAbrirTermos, aoCadastroSucesso }
     if (salvando) return;
     const mensagem = !nome.trim() ? 'Informe seu nome.' : erroSenha(senha, confirmacao);
     if (mensagem || !aceitou) {
-      setErro(mensagem || 'Aceite os termos de uso e a política de privacidade.');
+      setErro(mensagem || 'Aceite os termos de uso e a política de privacidade para criar a conta.');
       return;
     }
     setSalvando(true);
@@ -35,43 +35,41 @@ export function Cadastro({ aoVoltarParaLogin, aoAbrirTermos, aoCadastroSucesso }
   }
 
   return (
-    <div className="auth-shell auth-transition">
-      <header><Marca /></header>
-      <div className="register-overlay">
-        <button type="button" className="subtle-button register-back" onClick={aoVoltarParaLogin}>
-          <ArrowLeft size={16} aria-hidden="true" />Voltar para entrar
+    <AuthShell>
+      <section className="auth-card auth-card-wide" aria-labelledby="cadastro-titulo">
+        <button type="button" className="text-button auth-back" onClick={aoVoltarParaLogin}>
+          <ArrowLeft size={15} aria-hidden="true" />Voltar para entrar
         </button>
-        <section className="auth-form" aria-labelledby="cadastro-titulo">
-          <h1 id="cadastro-titulo">Crie sua conta</h1>
-          <p>Comece a organizar sua agenda.</p>
-          {erro && <p className="form-error" role="alert">{erro}</p>}
-          <form onSubmit={enviar} aria-busy={salvando}>
-            <div className="field"><label htmlFor="cadastro-nome">Nome completo</label>
-              <input id="cadastro-nome" autoComplete="name" required value={nome} onChange={event => setNome(event.target.value)} /></div>
-            <div className="field"><label htmlFor="cadastro-email">E-mail</label>
-              <input id="cadastro-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></div>
-            <CampoSenha id="cadastro-senha" rotulo="Senha" value={senha} onChange={setSenha} />
-            <ul className="password-requirements" aria-label="Requisitos da senha">
-              {requisitosSenha.map(([rotulo, valida]) => <li key={rotulo} data-valid={valida(senha)}>
-                {valida(senha) ? <Check size={13} aria-label="Atendido" /> : <i aria-hidden="true" />}{rotulo}
-              </li>)}
-            </ul>
-            <CampoSenha id="cadastro-confirmar" rotulo="Confirmar senha" value={confirmacao} onChange={setConfirmacao} />
-            <div className="terms-choice">
-              <input id="termos" type="checkbox" checked={aceitou} onChange={event => setAceitou(event.target.checked)} />
-              <div>
-                <label htmlFor="termos">Li e aceito os termos e a política de privacidade.</label>
-                <button type="button" className="ui-button text-button" onClick={() => aoAbrirTermos(() => setAceitou(true))}>
-                  Ler termos de uso e política de privacidade
-                </button>
-              </div>
+        <h1 id="cadastro-titulo">Criar conta</h1>
+        <p className="auth-lead">Sua agenda fica disponível em qualquer navegador em que você entrar.</p>
+        {erro && <p className="form-message" data-tipo="erro" role="alert">{erro}</p>}
+        <form onSubmit={enviar} aria-busy={salvando} className="auth-form">
+          <div className="field"><label htmlFor="cadastro-nome">Nome completo</label>
+            <input id="cadastro-nome" autoComplete="name" required value={nome} onChange={event => setNome(event.target.value)} /></div>
+          <div className="field"><label htmlFor="cadastro-email">E-mail</label>
+            <input id="cadastro-email" type="email" autoComplete="email" required value={email} onChange={event => setEmail(event.target.value)} /></div>
+          <CampoSenha id="cadastro-senha" rotulo="Senha" value={senha} onChange={setSenha} descricao="requisitos-senha" />
+          <ul className="password-rules" id="requisitos-senha" aria-label="Requisitos da senha">
+            {requisitosSenha.map(([rotulo, valida]) => <li key={rotulo} data-valid={valida(senha)}>
+              {valida(senha) ? <Check size={13} aria-hidden="true" /> : <i aria-hidden="true" />}
+              {rotulo}<span className="sr-only">{valida(senha) ? ': atendido' : ': pendente'}</span>
+            </li>)}
+          </ul>
+          <CampoSenha id="cadastro-confirmar" rotulo="Confirmar senha" value={confirmacao} onChange={setConfirmacao} />
+          <div className="check-line">
+            <input id="termos" type="checkbox" checked={aceitou} onChange={event => setAceitou(event.target.checked)} />
+            <div>
+              <label htmlFor="termos">Li e aceito os termos de uso e a política de privacidade.</label>
+              <button type="button" className="text-button" onClick={() => aoAbrirTermos(() => setAceitou(true))}>
+                Ler termos e política
+              </button>
             </div>
-            <button type="submit" className="ui-button ui-primary primary-button" disabled={salvando}>
-              {salvando ? 'Criando conta…' : 'Criar conta'}
-            </button>
-          </form>
-        </section>
-      </div>
-    </div>
+          </div>
+          <button type="submit" className="button button-primary button-large" disabled={salvando}>
+            {salvando ? 'Criando conta…' : 'Criar conta'}
+          </button>
+        </form>
+      </section>
+    </AuthShell>
   );
 }

@@ -14,38 +14,10 @@ export { parseTarefaNome, montarTarefaNome } from '../../../shared/tarefaNome.js
  */
 
 export const PRIORIDADES = {
-  p1: {
-    id: 'p1',
-    rotulo: 'P1',
-    nome: 'Alta Prioridade',
-    corDark: 'text-rose-400 bg-rose-500/20 border-rose-500/40',
-    corClaro: 'text-rose-600 bg-rose-50 border-rose-200',
-    iconeCor: 'text-rose-500',
-  },
-  p2: {
-    id: 'p2',
-    rotulo: 'P2',
-    nome: 'Média Prioridade',
-    corDark: 'text-amber-400 bg-amber-500/20 border-amber-500/40',
-    corClaro: 'text-amber-600 bg-amber-50 border-amber-200',
-    iconeCor: 'text-amber-500',
-  },
-  p3: {
-    id: 'p3',
-    rotulo: 'P3',
-    nome: 'Baixa Prioridade',
-    corDark: 'text-blue-400 bg-blue-500/20 border-blue-500/40',
-    corClaro: 'text-blue-600 bg-blue-50 border-blue-200',
-    iconeCor: 'text-blue-500',
-  },
-  p4: {
-    id: 'p4',
-    rotulo: 'P4',
-    nome: 'Normal',
-    corDark: 'text-zinc-400 bg-white/5 border-white/10',
-    corClaro: 'text-gray-500 bg-gray-100 border-gray-200',
-    iconeCor: 'text-gray-400',
-  },
+  p1: { id: 'p1', rotulo: 'P1', nome: 'Alta' },
+  p2: { id: 'p2', rotulo: 'P2', nome: 'Média' },
+  p3: { id: 'p3', rotulo: 'P3', nome: 'Baixa' },
+  p4: { id: 'p4', rotulo: 'P4', nome: 'Sem prioridade' },
 };
 
 export const TAGS_SUGERIDAS = [
@@ -184,12 +156,7 @@ export function verificarPrazoInteligente(dataTerminoStr, status, horaStr = '', 
   const [hora, minuto] = horaStr.split(':').map(Number);
   const prazo = new Date(agora);
   prazo.setHours(hora, minuto, 0, 0);
-  return prazo < agora ? 'atrasada' : 'hoje';
+  // Mesmo dia com horário vencido não é atraso: a tarefa continua em Hoje, marcada como "passou".
+  return prazo < agora ? 'passou' : 'hoje';
 }
 
-/**
- * Retorna classes de estilo para tags de forma determinística por hash de texto.
- */
-export function obterCorTag() {
-  return 'bg-(--surface-muted) text-(--muted) border-(--border)';
-}

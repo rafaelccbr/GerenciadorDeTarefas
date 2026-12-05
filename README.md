@@ -2,13 +2,24 @@
 
 [Acessar a aplicação](https://organizador-de-tarefas.rafaelmikilin.workers.dev)
 
-Organizador pessoal de estudos, trabalho e rotina, com tarefas, Kanban e Pomodoro. O frontend usa React 19, Vite e Tailwind CSS 4. A API usa Cloudflare Workers, D1 e Better Auth.
+Organizador pessoal de estudos, trabalho e rotina, com tarefas, Kanban e Pomodoro. O frontend usa React 19 e Vite, com um sistema de design próprio em CSS (sem framework de utilitários). A API usa Cloudflare Workers, D1 e Better Auth.
 
-A interface usa o tema [Roxo perfeito, do TweakCN](https://tweakcn.com/r/themes/cmx84b22o000004l96y9t8cx5), com Plus Jakarta Sans servida localmente. Os modos Claro e Noturno compartilham os mesmos componentes e respeitam a preferência de movimento reduzido. A agenda destaca o próximo prazo e oferece a mesma busca, filtros e ordenação na lista e no Kanban.
+A tela principal abre em **Hoje**: tarefas atrasadas e do dia, uma faixa com os próximos sete dias (cada marca é uma tarefa aberta naquele dia) e a criação rápida, que mostra o que entendeu do texto antes de salvar. A lista agrupa as tarefas por horizonte de prazo (Atrasadas, Hoje, Amanhã, Próximos dias, Mais adiante, Concluídas) e o quadro organiza por status. A barra lateral reúne visões, status, tags, estatísticas, avisos de horário, backup e relatórios; em telas menores ela vira uma gaveta, e a partir de 1440 px um painel de resumo mostra progresso e tarefas em andamento.
 
-Use **N** para abrir o formulário completo, **/** para buscar, **Enter** para adicionar pela criação rápida, **Ctrl/⌘ + Enter** para salvar no formulário e **Esc** para fechar o diálogo ou limpar a busca. Os atalhos de criação e busca ficam suspensos durante a edição de um campo.
+O roxo da marca fica reservado para a ação principal, o dia de hoje, a seleção, o foco e o progresso. As outras cores marcam dados: prioridade, atraso e conclusão. A fonte Plus Jakarta Sans é servida localmente. Os temas Claro e Noturno compartilham os mesmos tokens e respeitam a preferência de movimento reduzido.
 
-A criação rápida mostra o prazo que interpretou antes de salvar. O campo de prazo permite corrigir a data mantendo o restante do texto digitado. No celular, a lista agrupa prazo, status e ações em linhas compactas, e o Kanban empilha as colunas.
+Use **N** para nova tarefa, **/** para buscar, **Enter** para adicionar pela criação rápida, **Ctrl/⌘ + Enter** para salvar no editor e **Esc** para fechar o diálogo ou limpar a busca. Os atalhos de criação e busca ficam suspensos durante a edição de um campo.
+
+No celular, a lista usa linhas compactas com ações sempre visíveis, os diálogos abrem de baixo, o editor ocupa a tela e o quadro rola coluna a coluna.
+
+### Organização do frontend
+
+- `src/components/agenda/`: tela principal (`Agenda.jsx`), barra lateral, faixa da semana e painel de resumo.
+- `src/components/ui/`: `Dialogo.jsx` (centro, folha lateral, gaveta e alerta) e `Menu.jsx` (menu acessível por teclado).
+- `src/components/`: lista e quadro (`VisualizacoesTarefas.jsx`), criação rápida, editor, estatísticas, Pomodoro, conta, autenticação e a demonstração do interpretador na tela de entrada.
+- `src/hooks/useOperacoesAgenda.js`: criar, mover, editar, excluir, importar e exportar; `useTarefas.js` mantém a lista e os conflitos de versão.
+- `src/utils/agenda.js`: filtros, agrupamento, ordenação, contagens e rótulos de prazo.
+- `src/styles/`: `tokens.css` (cores, tipos, raios e medidas dos dois temas), `base.css`, `controls.css`, `dialogs.css`, `auth.css` e `agenda.css`.
 
 ## Arquitetura
 

@@ -18,7 +18,8 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
   const [total, setTotal] = useState(segundosModo('foco'));
   const [segundos, setSegundos] = useState(segundosModo('foco'));
   const [fim, setFim] = useState(() => Date.now() + segundosModo('foco') * 1000);
-  const [minimizado, setMinimizado] = useState(false);
+  // No celular o relógio começa como barra compacta para não cobrir a lista; um toque expande.
+  const [minimizado, setMinimizado] = useState(() => window.matchMedia('(max-width: 767px)').matches);
   const [ciclos, setCiclos] = useState(0);
   const { tituloLimpo } = detalhesTarefa(tarefaAtiva);
   const rodando = fim !== null;
@@ -78,10 +79,10 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
       <Timer size={17} aria-hidden="true" />
       <span className="focus-time">{tempo}</span>
       <span className="focus-mini-title">{tituloLimpo}</span>
-      <button type="button" className="icon-action" onClick={alternar} title={rodando ? 'Pausar' : 'Continuar'}
-        aria-label={rodando ? 'Pausar' : 'Continuar'}><Icone size={16} /></button>
-      <button type="button" className="icon-action" onClick={() => setMinimizado(false)} title="Expandir Pomodoro"
-        aria-label="Expandir Pomodoro"><Maximize2 size={16} /></button>
+      <button type="button" className="icon-button" onClick={alternar} title={rodando ? 'Pausar' : 'Continuar'}
+        aria-label={rodando ? 'Pausar' : 'Continuar'}><Icone size={16} aria-hidden="true" /></button>
+      <button type="button" className="icon-button" onClick={() => setMinimizado(false)} title="Expandir Pomodoro"
+        aria-label="Expandir Pomodoro"><Maximize2 size={16} aria-hidden="true" /></button>
     </section>
   );
 
@@ -90,15 +91,15 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
       <header className="focus-heading">
         <h2><Timer size={18} aria-hidden="true" />Pomodoro</h2>
         <div>
-          <button type="button" className="icon-action" title="Minimizar" aria-label="Minimizar Pomodoro"
-            onClick={() => setMinimizado(true)}><Minimize2 size={16} /></button>
-          <button type="button" className="icon-action" title="Fechar Pomodoro" aria-label="Fechar Pomodoro"
-            onClick={aoFechar}><X size={19} /></button>
+          <button type="button" className="icon-button" title="Minimizar" aria-label="Minimizar Pomodoro"
+            onClick={() => setMinimizado(true)}><Minimize2 size={16} aria-hidden="true" /></button>
+          <button type="button" className="icon-button" title="Fechar Pomodoro" aria-label="Fechar Pomodoro"
+            onClick={aoFechar}><X size={19} aria-hidden="true" /></button>
         </div>
       </header>
       <div className="focus-task"><span>{tituloLimpo}</span>
-        {tarefaAtiva.status !== 'concluido' && <button type="button" className="subtle-button"
-          onClick={() => aoConcluirTarefa(tarefaAtiva)}><Check size={15} />Concluir</button>}
+        {tarefaAtiva.status !== 'concluido' && <button type="button" className="text-button"
+          onClick={() => aoConcluirTarefa(tarefaAtiva)}><Check size={15} aria-hidden="true" />Concluir tarefa</button>}
       </div>
       <div className="focus-modes" role="group" aria-label="Modo do temporizador">
         {Object.entries(modos).map(([id, dados]) => (
@@ -113,12 +114,12 @@ export function WidgetPomodoro({ tarefaAtiva, aoFechar, aoConcluirTarefa }) {
         {ciclos > 0 && <span className="focus-cycles">{ciclos} {ciclos === 1 ? 'ciclo concluído' : 'ciclos concluídos'}</span>}
       </div>
       <div className="focus-actions">
-        <button type="button" className="ui-button ui-primary" onClick={alternar}>
+        <button type="button" className="button button-primary" onClick={alternar}>
           <Icone size={17} aria-hidden="true" />{rodando ? 'Pausar' : 'Iniciar'}
         </button>
-        <button type="button" className="ui-button" title="Adicionar +5 minutos" onClick={adicionarTempo}>+5 min</button>
-        <button type="button" className="ui-button" title="Reiniciar cronômetro" aria-label="Reiniciar cronômetro"
-          onClick={() => resetar()}><RotateCcw size={16} /></button>
+        <button type="button" className="button" title="Adicionar +5 minutos" onClick={adicionarTempo}>+5 min</button>
+        <button type="button" className="button" title="Reiniciar cronômetro" aria-label="Reiniciar cronômetro"
+          onClick={() => resetar()}><RotateCcw size={16} aria-hidden="true" /></button>
       </div>
     </section>
   );
